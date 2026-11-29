@@ -4,6 +4,7 @@
 
 {% block conteudo %}
 <h2>Cadastrar novo lote</h2>
+<p class="helptext">As culturas listadas são as das suas propriedades. Para vender outra fruta, adicione-a em <a href="{% url 'lista_propriedades' %}">Propriedades</a>.</p>
 <form method="post" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titulo %}Criar conta | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Criar conta</h2>
+<p>Como você quer usar o ValeFruta?</p>
+<div class="duas-colunas">
+    <div class="caixa">
+        <h3>Sou comprador</h3>
+        <p>Feirante, mercado, restaurante, distribuidor, indústria ou exportador. Compre direto do produtor e acompanhe seus pedidos.</p>
+        <a class="botao" href="{% url 'cadastro_comprador' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Criar conta de comprador</a>
+    </div>
+    <div class="caixa">
+        <h3>Sou produtor</h3>
+        <p>Cadastre suas propriedades, publique lotes de frutas e receba pedidos sem intermediários.</p>
+        <a class="botao" href="{% url 'cadastro_produtor' %}">Criar conta de produtor</a>
+    </div>
+</div>
+<p>Já tem conta? <a href="{% url 'login' %}">Entrar</a></p>
+{% endblock %}

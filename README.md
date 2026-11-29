@@ -292,12 +292,63 @@ têm os **dígitos verificadores** conferidos (`cpf_valido` e `cnpj_valido` em
 `produtores/models.py`). Teste no admin: edite um produtor e troque o último
 dígito do CPF.
 
+### Área do comprador e do produtor
+
+| Página | URL | Quem usa |
+|---|---|---|
+| Catálogo público com busca, filtros (fruta, cidade, UF, preço, destino), ordenação e paginação | `/` | todos |
+| Detalhe do lote, com reputação do produtor e certificações | `/catalogo/lote/<id>/` | todos |
+| Carrinho em **sessão anônima** (não precisa de login para montar) | `/carrinho/` | visitante e comprador |
+| Finalizar pedido (pede login; o carrinho é mantido) | `/carrinho/finalizar/` | comprador |
+| Meus pedidos, com filtro por status | `/pedidos/` | comprador |
+| Detalhe do pedido: cancelar (se pendente) e avaliar (se entregue) | `/pedidos/<código>/` | comprador e produtor |
+| Pedidos recebidos: aceitar, recusar, enviar e marcar como entregue | `/pedidos/recebidos/` | produtor |
+| Propriedades: listar, cadastrar e editar | `/propriedades/` | produtor |
+| Criar conta de comprador ou de produtor | `/cadastro/` | visitante |
+
+Regras principais:
+
+- Um carrinho com lotes de produtores diferentes vira **um pedido por
+  produtor**.
+- A quantidade pedida não pode passar da disponível (conferido ao adicionar ao
+  carrinho e de novo, com trava, ao finalizar). Ao finalizar, o estoque do lote
+  é baixado; se zerar, o lote fica "Esgotado".
+- Pedido recusado ou cancelado devolve a quantidade ao lote.
+- Status: pendente → aceito → em transporte → entregue (ou cancelado).
+- O produtor recebe **e-mail a cada pedido novo** e o comprador a cada mudança
+  de status (`pedidos/notificacoes.py`). Na VM, os e-mails aparecem no
+  terminal do `runserver`.
+- Só pedidos entregues podem ser avaliados, uma vez. A média aparece na página
+  dos lotes do produtor.
+- O catálogo só mostra lotes disponíveis, com estoque e dentro da validade
+  (colheita + dias de validade).
+
+**Dados fictícios vencidos:** o `popular_banco` gera os lotes com data de
+referência 30/09/2026, então com o tempo todos vencem e o catálogo fica vazio.
+Para trazê-los para a data de hoje:
+
+```bash
+python manage.py renovar_lotes
+```
+
+Rode de novo sempre que o catálogo esvaziar (na VM e no PythonAnywhere).
+
+**Cadastro facilitado:** CPF, CNPJ e telefone podem ser digitados só com números (o
+sistema coloca a pontuação e ainda confere os dígitos verificadores do
+CPF/CNPJ). A senha só precisa ter 8 caracteres.
+
+**Usuários para testar:** produtor `produtor_teste` / `valefruta2026`;
+compradores fictícios com senha `senha123` (por exemplo `agatha.costa`); ou
+crie uma conta nova em `/cadastro/`.
+
 ### Testes automatizados
 
 ```bash
 python manage.py test
 ```
 
-Cobre a validação de CPF/CNPJ, o filtro de culturas do formulário de lote, a
-paginação, a humanização e o fluxo completo de recuperação de senha. Passa no
-Python 3.8 + Django 3.2 da VM e no Python 3.13 + Django 5.2.
+São 28 testes: validação de CPF/CNPJ, filtro de culturas, paginação,
+humanização, recuperação de senha, catálogo e filtros, carrinho anônimo,
+pedidos (divisão por produtor, baixa e devolução de estoque), status,
+permissões, e-mails, avaliação e cadastros. Passam no Python 3.8 + Django 3.2
+da VM e no Python 3.13 + Django 5.2.

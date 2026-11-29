@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load humanize valefruta_extras %}
+
+{% block titulo %}Pedido {{ pedido.codigo }} | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<p><a href="{% if eh_produtor %}{% url 'pedidos_recebidos' %}{% else %}{% url 'meus_pedidos' %}{% endif %}">&lsaquo; voltar aos pedidos</a></p>
+<h2>Pedido {{ pedido.codigo }} <span class="selo {{ pedido.status }}">{{ pedido.get_status_display }}</span></h2>
+
+<div class="duas-colunas">
+    <table>
+        <tr><th>Comprador</th><td>{{ pedido.comprador }}{% if eh_produtor %}<br><span class="helptext">{{ pedido.comprador.telefone }} · {{ pedido.comprador.usuario.email }}</span>{% endif %}</td></tr>
+        <tr><th>Produtor</th><td>{{ pedido.produtor }}{% if eh_comprador %}<br><span class="helptext">{{ pedido.produtor.telefone }}</span>{% endif %}</td></tr>
+        <tr><th>Feito</th><td>{{ pedido.data_pedido|date:"d/m/Y H:i" }} ({{ pedido.data_pedido|tempo_atras }})</td></tr>
+        <tr><th>Entrega prevista</th><td>{{ pedido.data_entrega_prevista|naturalday:"d/m/Y" }}</td></tr>
+        {% if pedido.data_entrega %}<tr><th>Entregue em</th><td>{{ pedido.data_entrega|naturalday:"d/m/Y" }}</td></tr>{% endif %}
+        <tr><th>Endereço</th><td>{{ pedido.endereco_entrega }}</td></tr>
+        <tr><th>Pagamento</th><td>{{ pedido.get_forma_pagamento_display }}</td></tr>
+        {% if pedido.observacoes %}<tr><th>Observações</th><td>{{ pedido.observacoes|linebreaksbr }}</td></tr>{% endif %}
+    </table>
+
+    <div class="caixa">
+        {% if acoes %}
+            <h3 style="margin-top:0">Atualizar pedido</h3>
+            <form method="post" action="{% url 'mudar_status' pedido.codigo %}">
+                {% csrf_token %}
+                {% for acao, rotulo in acoes %}
+                    <button type="submit" name="acao" value="{{ acao }}" class="botao{% if acao == 'recusar' %} perigo{% endif %}">{{ rotulo }}</button>
+                {% endfor %}
+            </form>
+            <p class="helptext">O comprador recebe um e-mail a cada mudança.</p>
+        {% endif %}
+        {% if pode_cancelar %}
+            <form method="post" action="{% url 'mudar_status' pedido.codigo %}">
+                {% csrf_token %}
+                <p>O produtor ainda não respondeu. Você pode cancelar o pedido.</p>
+                <button type="submit" name="acao" value="cancelar" class="botao perigo">Cancelar pedido</button>
+            </form>
+        {% endif %}
+        {% if pode_avaliar %}
+            <p>Pedido entregue! Conte como foi a compra.</p>
+            <a class="botao" href="{% url 'avaliar_pedido' pedido.codigo %}">Avaliar {{ pedido.produtor }}</a>
+        {% endif %}
+        {% if avaliacao %}
+            <h3 style="margin-top:0">Avaliação</h3>
+            <p><span class="estrelas">{{ avaliacao.get_nota_display }}</span> nota geral<br>
+               Qualidade da fruta: {{ avaliacao.qualidade_fruta }}/5 · Pontualidade: {{ avaliacao.pontualidade }}/5</p>
+            {% if avaliacao.comentario %}<p>{{ avaliacao.comentario|linebreaksbr }}</p>{% endif %}
+        {% endif %}
+        {% if not acoes and not pode_cancelar and not pode_avaliar and not avaliacao %}
+            <p class="helptext">Nenhuma ação disponível para este pedido.</p>
+        {% endif %}
+    </div>
+</div>
+
+<h3>Itens</h3>
+<table>
+    <tr><th>Lote</th><th>Fruta</th><th class="num">Quantidade</th><th class="num">Preço/kg</th><th class="num">Subtotal</th></tr>
+    {% for item in itens %}
+    <tr>
+        <td>{{ item.lote.codigo }}</td>
+        <td>{{ item.lote.cultura }}<br><span class="helptext">{{ item.lote.propriedade }}</span></td>
+        <td class="num">{{ item.quantidade_kg|floatformat:0|intcomma }} kg</td>
+        <td class="num">R$ {{ item.preco_unitario|floatformat:2|intcomma }}</td>
+        <td class="num">R$ {{ item.subtotal|floatformat:2|intcomma }}</td>
+    </tr>
+    {% endfor %}
+    <tr><td colspan="4" class="num">Frete</td><td class="num">R$ {{ pedido.valor_frete|floatformat:2|intcomma }}</td></tr>
+    <tr><td colspan="4" class="num"><strong>Total</strong></td><td class="num"><strong>R$ {{ pedido.valor_total|floatformat:2|intcomma }}</strong></td></tr>
+</table>
+{% endblock %}

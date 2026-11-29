@@ -1,0 +1,23 @@
+{% load humanize valefruta_extras %}
+<nav class="abas">
+    <a href="?" class="{% if not status %}ativa{% endif %}">Todos ({{ total_geral|intcomma }})</a>
+    {% for aba in abas %}
+        <a href="?status={{ aba.valor }}" class="{% if status == aba.valor %}ativa{% endif %}">{{ aba.rotulo }} ({{ aba.total|intcomma }})</a>
+    {% endfor %}
+</nav>
+<table>
+    <tr><th>Pedido</th><th>{% if lado == "produtor" %}Comprador{% else %}Produtor{% endif %}</th><th>Feito</th><th class="num">Itens</th><th class="num">Total</th><th>Status</th></tr>
+    {% for pedido in pagina %}
+    <tr>
+        <td><a href="{% url 'detalhe_pedido' pedido.codigo %}">{{ pedido.codigo }}</a></td>
+        <td>{% if lado == "produtor" %}{{ pedido.comprador }}{% else %}{{ pedido.produtor }}{% endif %}</td>
+        <td title="{{ pedido.data_pedido|date:'d/m/Y H:i' }}">{{ pedido.data_pedido|tempo_atras }}</td>
+        <td class="num">{{ pedido.qtd_itens }}</td>
+        <td class="num">R$ {{ pedido.total_com_frete|floatformat:2|intcomma }}</td>
+        <td><span class="selo {{ pedido.status }}">{{ pedido.get_status_display }}</span></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhum pedido{% if status %} com este status{% endif %}.</td></tr>
+    {% endfor %}
+</table>
+{% include "paginacao.html" with pagina=pagina %}

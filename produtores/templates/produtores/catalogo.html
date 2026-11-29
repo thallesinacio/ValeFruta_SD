@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Catálogo de frutas | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Frutas disponíveis no Vale do São Francisco</h2>
+<p class="helptext">Compre direto de quem produz. Monte o carrinho sem precisar de conta; o login só é pedido para finalizar.</p>
+
+<form method="get" class="filtros">
+    {% for campo in filtro %}
+        <p>{{ campo.label_tag }}{{ campo }}{% for erro in campo.errors %}<span class="errorlist">{{ erro }}</span>{% endfor %}</p>
+    {% endfor %}
+    <p><button type="submit" class="botao">Filtrar</button> <a href="{% url 'catalogo' %}">limpar</a></p>
+</form>
+
+<p class="helptext">{{ pagina.paginator.count|intcomma }} lote{{ pagina.paginator.count|pluralize }} encontrado{{ pagina.paginator.count|pluralize }}.</p>
+
+<div class="grade">
+{% for lote in pagina %}
+    <div class="cartao">
+        <h3><a href="{% url 'detalhe_lote' lote.pk %}">{{ lote.cultura }}</a></h3>
+        <span class="preco">R$ {{ lote.preco_kg|floatformat:2|intcomma }}<small>/kg</small></span>
+        <span>{{ lote.quantidade_disponivel_kg|floatformat:0|intcomma }} kg disponíveis</span>
+        <span class="helptext">{{ lote.get_classificacao_display }} · {{ lote.get_destino_display }}</span>
+        <span class="helptext">{{ lote.propriedade.produtor.nome }}<br>{{ lote.propriedade.municipio }}-{{ lote.propriedade.uf }}</span>
+        <span class="helptext">Colhido {{ lote.data_colheita|naturalday:"d/m/Y" }}</span>
+        <div class="rodape"><a class="botao" href="{% url 'detalhe_lote' lote.pk %}">Ver e comprar</a></div>
+    </div>
+{% empty %}
+    <p>Nenhum lote encontrado com esses filtros.</p>
+{% endfor %}
+</div>
+
+{% include "paginacao.html" with pagina=pagina %}
+{% endblock %}

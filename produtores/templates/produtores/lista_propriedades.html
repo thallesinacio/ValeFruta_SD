@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Minhas propriedades | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Minhas propriedades</h2>
+<p><a href="{% url 'nova_propriedade' %}" class="botao">+ Nova propriedade</a></p>
+<table>
+    <tr><th>Nome</th><th>Local</th><th class="num">Área</th><th>Culturas</th><th class="num">Lotes</th><th></th></tr>
+    {% for p in propriedades %}
+    <tr>
+        <td><strong>{{ p.nome }}</strong>{% for c in p.certificacoes.all %} <span class="selo">{{ c.sigla }}</span>{% endfor %}</td>
+        <td>{{ p.municipio }}-{{ p.uf }}{% if p.perimetro_irrigado %}<br><span class="helptext">{{ p.perimetro_irrigado }}</span>{% endif %}</td>
+        <td class="num">{{ p.area_hectares|floatformat:1|intcomma }} ha</td>
+        <td>{{ p.culturas.all|join:", " }}</td>
+        <td class="num">{{ p.total_lotes|intcomma }}</td>
+        <td><a href="{% url 'editar_propriedade' p.pk %}">editar</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhuma propriedade cadastrada. Cadastre uma para começar a publicar lotes.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block titulo %}Avaliar pedido {{ pedido.codigo }} | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Avaliar {{ pedido.produtor }}</h2>
+<p class="helptext">Pedido {{ pedido.codigo }}, entregue em {{ pedido.data_entrega|date:"d/m/Y" }}. Sua avaliação aparece para outros compradores na página dos lotes deste produtor.</p>
+<form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.as_p }}
+    <button type="submit" class="botao">Enviar avaliação</button>
+    <a href="{% url 'detalhe_pedido' pedido.codigo %}">Cancelar</a>
+</form>
+{% endblock %}

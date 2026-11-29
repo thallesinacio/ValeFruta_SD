@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block titulo %}Finalizar pedido | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Finalizar pedido</h2>
+<div class="duas-colunas">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="botao">Enviar pedido{{ grupos|length|pluralize }}</button>
+        <a href="{% url 'carrinho' %}">voltar ao carrinho</a>
+    </form>
+    <div class="caixa">
+        <h3 style="margin-top:0">Resumo</h3>
+        {% for grupo in grupos %}
+            <p><strong>{{ grupo.produtor.nome }}</strong><br>
+            {% for item in grupo.itens %}
+                {{ item.quantidade|floatformat:0|intcomma }} kg de {{ item.lote.cultura }} · R$ {{ item.subtotal|floatformat:2|intcomma }}<br>
+            {% endfor %}
+            <span class="helptext">Subtotal: R$ {{ grupo.total|floatformat:2|intcomma }}</span></p>
+        {% endfor %}
+        <p style="font-size:1.15em">Total: <strong>R$ {{ total|floatformat:2|intcomma }}</strong></p>
+        {% if grupos|length > 1 %}
+            <p class="helptext">Seu carrinho tem frutas de {{ grupos|length }} produtores, então serão criados {{ grupos|length }} pedidos, um para cada.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

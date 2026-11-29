@@ -5,6 +5,7 @@ Representa o lado da oferta do ValeFruta: quem produz (Produtor), onde produz
 que está à venda (Lote).
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -34,11 +35,11 @@ telefone_validator = RegexValidator(
 )
 cpf_validator = RegexValidator(
     regex=r"^\d{3}\.\d{3}\.\d{3}-\d{2}$",
-    message="Informe o CPF no formato 000.000.000-00.",
+    message="O CPF deve ter 11 dígitos (ex.: 000.000.000-00).",
 )
 cnpj_validator = RegexValidator(
     regex=r"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$",
-    message="Informe o CNPJ no formato 00.000.000/0000-00.",
+    message="O CNPJ deve ter 14 dígitos (ex.: 00.000.000/0000-00).",
 )
 
 
@@ -306,6 +307,10 @@ class Lote(models.Model):
         return f"{self.codigo} · {self.cultura}"
 
     @property
+    def valido_ate(self):
+        return self.data_colheita + timedelta(days=self.validade_dias)
+
+    @property
     def valor_estoque(self):
         return (self.quantidade_disponivel_kg or 0) * (self.preco_kg or 0)
 
@@ -321,3 +326,15 @@ class Lote(models.Model):
                 erros["cultura"] = "Esta cultura não está cadastrada na propriedade selecionada."
         if erros:
             raise ValidationError(erros)
+
+
+def lotes_a_venda():
+    """Lotes que aparecem no catálogo público: disponíveis, com estoque e
+    ainda dentro da validade (data de colheita + validade em dias)."""
+    hoje = timezone.localdate()
+    lotes = Lote.objects.filter(status=Lote.Status.DISPONIVEL, quantidade_disponivel_kg__gt=0)
+    # A validade é por lote, então o corte é feito em Python sobre os ids
+    # (evita funções de data específicas de cada banco de dados).
+    validos = [pk for pk, colheita, dias in lotes.values_list("pk", "data_colheita", "validade_dias")
+               if colheita + timedelta(days=dias) >= hoje]
+    return Lote.objects.filter(pk__in=validos)

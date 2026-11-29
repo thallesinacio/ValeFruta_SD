@@ -1,0 +1,15 @@
+{% autoescape off %}Olá, {{ pedido.comprador.nome }}!
+
+O status do seu pedido {{ pedido.codigo }} com {{ pedido.produtor.nome }} mudou para:
+
+    {{ pedido.get_status_display }}
+{% if pedido.status == "entregue" %}
+Que tal avaliar o produtor? Sua opinião ajuda outros compradores.
+{% elif pedido.status == "cancelado" %}
+O pedido foi cancelado pelo produtor. Você pode procurar outros lotes no catálogo.
+{% endif %}
+Detalhes do pedido:
+{{ link }}
+
+Equipe ValeFruta
+{% endautoescape %}

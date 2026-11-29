@@ -6,9 +6,13 @@
     <title>{% block titulo %}ValeFruta{% endblock %}</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f3; color: #222; }
-        header { background: #2e7d32; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+        header { background: #2e7d32; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+        header .marca { color: #fff; font-weight: bold; font-size: 1.15em; text-decoration: none; margin: 0; }
         header a, header button { color: #fff; margin-left: 12px; text-decoration: none; background: none; border: none; font: inherit; cursor: pointer; }
-        main { max-width: 900px; margin: 20px auto; background: #fff; padding: 20px; border-radius: 6px; }
+        header a:hover, header button:hover { text-decoration: underline; }
+        header .usuario { opacity: .85; margin-left: 12px; }
+        main { max-width: 1000px; margin: 20px auto; background: #fff; padding: 20px; border-radius: 6px; }
+        a { color: #2e7d32; }
         .msg { padding: 10px; margin-bottom: 15px; border-radius: 4px; }
         .msg.success { background: #e3f4e4; border: 1px solid #81c784; }
         .msg.error { background: #fdecea; border: 1px solid #e57373; }
@@ -16,28 +20,68 @@
         form p { margin: 10px 0; }
         label { display: block; font-weight: bold; margin-bottom: 3px; }
         input, select, textarea { padding: 6px; width: 100%; max-width: 400px; box-sizing: border-box; }
+        input[type=checkbox], input[type=radio] { width: auto; }
+        /* listas de checkbox/radio (Django 3.2 usa <ul>, o 5.x usa <div>) */
+        #id_culturas, #id_certificacoes { list-style: none; padding: 0; margin: 4px 0; columns: 2; max-width: 600px; }
+        #id_nota, #id_qualidade_fruta, #id_pontualidade { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+        #id_culturas label, #id_certificacoes label, #id_nota label, #id_qualidade_fruta label, #id_pontualidade label { font-weight: normal; display: inline; }
+        #id_nota label, #id_qualidade_fruta label, #id_pontualidade label { color: #f9a825; font-size: 1.1em; }
         .errorlist { color: #c62828; margin: 3px 0; padding-left: 18px; }
         .helptext { color: #666; font-size: 0.85em; }
-        .botao { background: #2e7d32; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .botao { background: #2e7d32; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; font: inherit; }
+        .botao.secundario { background: #fff; color: #2e7d32; border: 1px solid #2e7d32; }
+        .botao.perigo { background: #c62828; }
+        .botao:disabled { opacity: .5; cursor: not-allowed; }
         table { width: 100%; border-collapse: collapse; }
-        .paginacao { margin-top: 15px; display: flex; gap: 12px; align-items: center; }
-        th, td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; }
+        th, td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; vertical-align: top; }
+        .num { text-align: right; white-space: nowrap; }
+        .paginacao { margin-top: 15px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .selo { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .8em; background: #eee; white-space: nowrap; }
+        .selo.pendente { background: #fff3cd; }
+        .selo.aceito { background: #d9edf7; }
+        .selo.em_transporte { background: #e1d5f5; }
+        .selo.entregue { background: #e3f4e4; }
+        .selo.cancelado { background: #fdecea; }
+        .abas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 15px; }
+        .abas a { padding: 4px 10px; border: 1px solid #ccc; border-radius: 14px; text-decoration: none; color: #333; font-size: .9em; }
+        .abas a.ativa { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+        .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+        .cartao { border: 1px solid #ddd; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+        .cartao h3 { margin: 0 0 4px; font-size: 1.05em; }
+        .cartao .preco { font-size: 1.3em; font-weight: bold; color: #2e7d32; }
+        .cartao .rodape { margin-top: auto; padding-top: 8px; }
+        .filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; background: #f7f9f6; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+        .filtros p { margin: 0; }
+        .filtros label { font-size: .85em; }
+        .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 700px) { .duas-colunas { grid-template-columns: 1fr; } }
+        .caixa { background: #f7f9f6; border-radius: 6px; padding: 12px; }
+        .estrelas { color: #f9a825; letter-spacing: 1px; }
     </style>
 </head>
 <body>
 <header>
-    <strong>ValeFruta</strong>
+    <a class="marca" href="{% url 'catalogo' %}">🍋 ValeFruta</a>
     <nav>
-        {% if user.is_authenticated %}
-            <span>{{ user.username }}</span>
+        <a href="{% url 'catalogo' %}">Catálogo</a>
+        {% if perfil == "produtor" %}
             <a href="{% url 'lista_lotes' %}">Meus lotes</a>
-            <a href="{% url 'novo_lote' %}">Novo lote</a>
+            <a href="{% url 'lista_propriedades' %}">Propriedades</a>
+            <a href="{% url 'pedidos_recebidos' %}">Pedidos recebidos</a>
+        {% else %}
+            <a href="{% url 'carrinho' %}">Carrinho{% if itens_carrinho %} ({{ itens_carrinho }}){% endif %}</a>
+            {% if perfil == "comprador" %}<a href="{% url 'meus_pedidos' %}">Meus pedidos</a>{% endif %}
+        {% endif %}
+        {% if user.is_authenticated %}
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+            <span class="usuario">{{ user.username }}</span>
             <form method="post" action="{% url 'logout' %}" style="display:inline">
                 {% csrf_token %}
                 <button type="submit">Sair</button>
             </form>
         {% else %}
             <a href="{% url 'login' %}">Entrar</a>
+            <a href="{% url 'cadastro' %}">Criar conta</a>
         {% endif %}
     </nav>
 </header>
