@@ -1,9 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 
 from .forms import LoteForm
 from .models import Lote, Produtor
+
+
+LOTES_POR_PAGINA = 10
 
 
 def produtor_logado(request):
@@ -30,8 +34,9 @@ def lista_lotes(request):
 
     lotes = (Lote.objects.filter(propriedade__produtor=produtor)
              .select_related("propriedade", "cultura")
-             .order_by("-criado_em")[:50])
-    return render(request, "produtores/lista_lotes.html", {"produtor": produtor, "lotes": lotes})
+             .order_by("-criado_em", "-pk"))
+    pagina = Paginator(lotes, LOTES_POR_PAGINA).get_page(request.GET.get("pagina"))
+    return render(request, "produtores/lista_lotes.html", {"produtor": produtor, "pagina": pagina})
 
 
 @login_required

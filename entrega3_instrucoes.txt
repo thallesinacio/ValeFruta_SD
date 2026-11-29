@@ -42,7 +42,7 @@ TESTE DE VALIDAÇÃO MAL SUCEDIDA
 1. Acesse /lotes/novo/ logado com o usuário de teste.
 2. Preencha:
    - Propriedade: Sítio Teste (Petrolina-PE)
-   - Cultura: Melancia Crimson Sweet (não é cultivada nessa propriedade)
+   - Cultura: Manga Tommy Atkins
    - Quantidade colhida (kg): 500
    - Quantidade disponível (kg): 800 (maior que a colhida)
    - Preço por kg (R$): 3,50
@@ -52,9 +52,14 @@ TESTE DE VALIDAÇÃO MAL SUCEDIDA
 Resultado esperado: o lote NÃO é salvo, aparece a mensagem vermelha
 "Não foi possível cadastrar o lote. Corrija os erros abaixo." e os erros
 de cada campo:
-   - "Esta cultura não está cadastrada na propriedade selecionada."
    - "A quantidade disponível não pode ser maior que a colhida."
    - "A data de colheita não pode estar no futuro."
+
+Atualização (Entrega 4): a lista de culturas agora mostra só as culturas das
+propriedades do produtor logado, então não dá mais para escolher uma cultura
+de fora (como a Melancia Crimson Sweet). A regra continua no Lote.clean() e
+ainda barra uma cultura de outra propriedade do mesmo produtor, com a
+mensagem "Esta cultura não está cadastrada na propriedade selecionada.".
 
 Outros casos que também são rejeitados: campos obrigatórios em branco,
 quantidade colhida menor que 10 kg e preço por kg fora da faixa de R$ 0,10 a R$ 100,00.
