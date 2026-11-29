@@ -1,0 +1,17 @@
+{% comment %}
+Navegação de páginas reutilizável. Uso:
+  {% include "paginacao.html" with pagina=pagina %}
+{% endcomment %}
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginacao">
+    {% if pagina.has_previous %}
+        <a href="?pagina=1">&laquo; primeira</a>
+        <a href="?pagina={{ pagina.previous_page_number }}">&lsaquo; anterior</a>
+    {% endif %}
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}
+        <a href="?pagina={{ pagina.next_page_number }}">próxima &rsaquo;</a>
+        <a href="?pagina={{ pagina.paginator.num_pages }}">última &raquo;</a>
+    {% endif %}
+</nav>
+{% endif %}

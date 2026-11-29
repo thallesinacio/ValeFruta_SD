@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -114,6 +115,11 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Formata números e datas no padrão do idioma (1.234,50). No Django 3.2 da VM
+# o padrão é False; do 5.0 em diante a configuração foi removida e é ignorada.
+USE_L10N = True
+USE_THOUSAND_SEPARATOR = True
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
@@ -125,6 +131,26 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "lista_lotes"
 LOGOUT_REDIRECT_URL = "login"
+
+# --------------------------------------------------------------------------- #
+# E-mail (recuperação de senha)
+# --------------------------------------------------------------------------- #
+# Sem EMAIL_HOST definido, os e-mails são impressos no terminal do runserver
+# (bom para testar na VM). Para enviar de verdade (ex.: no PythonAnywhere),
+# defina as variáveis de ambiente abaixo. Com Gmail, use uma "senha de app".
+#   EMAIL_HOST=smtp.gmail.com  EMAIL_PORT=587
+#   EMAIL_HOST_USER=conta@gmail.com  EMAIL_HOST_PASSWORD=<senha de app>
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "ValeFruta <nao-responda@valefruta.local>")
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # link de redefinição vale 24 horas
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

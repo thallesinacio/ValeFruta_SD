@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% load humanize valefruta_extras %}
 
 {% block titulo %}Meus lotes | ValeFruta{% endblock %}
 
 {% block conteudo %}
 <h2>Lotes de {{ produtor.nome }}</h2>
 <p><a href="{% url 'novo_lote' %}" class="botao">+ Novo lote</a></p>
+<p class="helptext">{{ pagina.paginator.count|intcomma }} lote{{ pagina.paginator.count|pluralize }} no total.</p>
 <table>
     <tr>
         <th>Código</th>
@@ -13,20 +15,23 @@
         <th>Disponível (kg)</th>
         <th>Preço/kg</th>
         <th>Colheita</th>
+        <th>Publicado</th>
         <th>Status</th>
     </tr>
-    {% for lote in lotes %}
+    {% for lote in pagina %}
     <tr>
         <td>{{ lote.codigo }}</td>
         <td>{{ lote.cultura }}</td>
         <td>{{ lote.propriedade.nome }}</td>
-        <td>{{ lote.quantidade_disponivel_kg }}</td>
-        <td>R$ {{ lote.preco_kg }}</td>
-        <td>{{ lote.data_colheita|date:"d/m/Y" }}</td>
+        <td>{{ lote.quantidade_disponivel_kg|floatformat:0|intcomma }}</td>
+        <td>R$ {{ lote.preco_kg|floatformat:2|intcomma }}</td>
+        <td title="{{ lote.data_colheita|date:'d/m/Y' }}">{{ lote.data_colheita|naturalday:"d/m/Y" }}</td>
+        <td title="{{ lote.criado_em|date:'d/m/Y H:i' }}">{{ lote.criado_em|tempo_atras }}</td>
         <td>{{ lote.get_status_display }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="7">Nenhum lote cadastrado.</td></tr>
+    <tr><td colspan="8">Nenhum lote cadastrado.</td></tr>
     {% endfor %}
 </table>
+{% include "paginacao.html" with pagina=pagina %}
 {% endblock %}

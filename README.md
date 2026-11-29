@@ -240,3 +240,64 @@ avaliações.
 ### Compatibilidade
 
 Testado com Python 3.8 + Django 3.2.4 (VM da disciplina) e com Python 3.11 + Django 5.2.
+
+---
+
+## Entrega 4: requisitos obrigatórios
+
+### Recuperação de senha por e-mail
+
+Na tela de login há o link **"Esqueceu a senha?"** (`/senha/recuperar/`). O
+usuário informa o e-mail da conta e recebe um link que vale 24 horas para criar
+uma nova senha. As views são as do próprio Django (`PasswordResetView` e
+afins), com templates em `produtores/templates/contas/`.
+
+Para testar na VM, use o `produtor_teste`, cujo e-mail é
+`produtor.teste@valefruta.local`. Sem configuração de SMTP, o e-mail **aparece
+no terminal do `runserver`**: copie o link de lá e abra no navegador.
+
+Para enviar e-mails de verdade (no PythonAnywhere, por exemplo), defina as
+variáveis de ambiente antes de iniciar o Django. Com Gmail, use uma
+[senha de app](https://myaccount.google.com/apppasswords), não a senha normal:
+
+```bash
+export EMAIL_HOST=smtp.gmail.com
+export EMAIL_PORT=587
+export EMAIL_HOST_USER=conta@gmail.com
+export EMAIL_HOST_PASSWORD=senha-de-app
+export DEFAULT_FROM_EMAIL="ValeFruta <conta@gmail.com>"
+```
+
+### Paginação
+
+A lista "Meus lotes" mostra 10 lotes por página (`?pagina=2`). Para ver a
+paginação funcionando, entre com um produtor fictício que tem muitos lotes,
+por exemplo `machado.ltda` / `senha123` (43 lotes, 5 páginas). A navegação
+fica em `produtores/templates/paginacao.html` e pode ser reaproveitada em
+outras listas com `{% include "paginacao.html" with pagina=pagina %}`.
+
+### Humanização
+
+`django.contrib.humanize` na lista de lotes: quantidades e preços com
+separador brasileiro (`1.500` kg, `R$ 3,50`), data de colheita como
+"hoje"/"ontem" e data de publicação como "há 2 meses" (filtro `tempo_atras` em
+`produtores/templatetags/valefruta_extras.py`, porque o `naturaltime` do Django
+3.2 tem a tradução pt-BR quebrada). Passe o mouse sobre a
+data para ver o valor exato.
+
+### Validação de CPF/CNPJ
+
+Além do formato (máscara), o CPF e o CNPJ de produtores e compradores agora
+têm os **dígitos verificadores** conferidos (`cpf_valido` e `cnpj_valido` em
+`produtores/models.py`). Teste no admin: edite um produtor e troque o último
+dígito do CPF.
+
+### Testes automatizados
+
+```bash
+python manage.py test
+```
+
+Cobre a validação de CPF/CNPJ, o filtro de culturas do formulário de lote, a
+paginação, a humanização e o fluxo completo de recuperação de senha. Passa no
+Python 3.8 + Django 3.2 da VM e no Python 3.13 + Django 5.2.

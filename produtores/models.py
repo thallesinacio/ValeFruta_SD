@@ -42,13 +42,45 @@ cnpj_validator = RegexValidator(
 )
 
 
+def _digito_verificador(digitos, pesos):
+    resto = sum(int(d) * p for d, p in zip(digitos, pesos)) % 11
+    return "0" if resto < 2 else str(11 - resto)
+
+
+def cpf_valido(cpf):
+    """Confere os dois dígitos verificadores do CPF (aceita com ou sem máscara)."""
+    numeros = "".join(c for c in cpf if c.isdigit())
+    if len(numeros) != 11 or numeros == numeros[0] * 11:
+        return False
+    dv1 = _digito_verificador(numeros[:9], range(10, 1, -1))
+    dv2 = _digito_verificador(numeros[:9] + dv1, range(11, 1, -1))
+    return numeros[9:] == dv1 + dv2
+
+
+def cnpj_valido(cnpj):
+    """Confere os dois dígitos verificadores do CNPJ (aceita com ou sem máscara)."""
+    numeros = "".join(c for c in cnpj if c.isdigit())
+    if len(numeros) != 14 or numeros == numeros[0] * 14:
+        return False
+    pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    dv1 = _digito_verificador(numeros[:12], pesos1)
+    dv2 = _digito_verificador(numeros[:12] + dv1, [6] + pesos1)
+    return numeros[12:] == dv1 + dv2
+
+
 def validar_documento(tipo_pessoa, documento, campo="documento"):
-    """Valida CPF (pessoa física) ou CNPJ (pessoa jurídica) conforme o tipo."""
-    validador = cpf_validator if tipo_pessoa == "PF" else cnpj_validator
+    """Valida CPF (pessoa física) ou CNPJ (pessoa jurídica) conforme o tipo:
+    primeiro o formato (máscara) e depois os dígitos verificadores."""
+    if tipo_pessoa == "PF":
+        validador, conferir, nome = cpf_validator, cpf_valido, "CPF"
+    else:
+        validador, conferir, nome = cnpj_validator, cnpj_valido, "CNPJ"
     try:
         validador(documento)
     except ValidationError as erro:
         raise ValidationError({campo: erro.messages})
+    if not conferir(documento):
+        raise ValidationError({campo: f"{nome} inválido: os dígitos verificadores não conferem."})
 
 
 # --------------------------------------------------------------------------- #

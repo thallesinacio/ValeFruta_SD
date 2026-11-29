@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Lote
+from .models import Cultura, Lote
 
 
 class LoteForm(forms.ModelForm):
@@ -18,6 +18,10 @@ class LoteForm(forms.ModelForm):
 
     def __init__(self, *args, produtor=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # o produtor só pode escolher as propriedades dele
+        # o produtor só pode escolher as propriedades dele e as culturas que
+        # elas cultivam (o clean() do Lote ainda confere a combinação exata)
         if produtor is not None:
             self.fields["propriedade"].queryset = produtor.propriedades.all()
+            self.fields["cultura"].queryset = (
+                Cultura.objects.filter(propriedades__produtor=produtor).distinct()
+            )
