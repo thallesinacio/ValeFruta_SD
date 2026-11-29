@@ -20,7 +20,7 @@
     </tr>
     {% for lote in pagina %}
     <tr>
-        <td>{{ lote.codigo }}</td>
+        <td><a href="{% url 'detalhe_lote' lote.pk %}">{{ lote.codigo }}</a></td>
         <td>{{ lote.cultura }}</td>
         <td>{{ lote.propriedade.nome }}</td>
         <td>{{ lote.quantidade_disponivel_kg|floatformat:0|intcomma }}</td>

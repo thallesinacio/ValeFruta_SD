@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block titulo %}Pedidos recebidos | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<h2>Pedidos recebidos</h2>
+<p class="helptext">Pedidos pendentes aguardam você aceitar ou recusar. Ao recusar ou cancelar, a quantidade volta para o lote.</p>
+{% include "pedidos/_lista_pedidos.html" with lado="produtor" %}
+{% endblock %}

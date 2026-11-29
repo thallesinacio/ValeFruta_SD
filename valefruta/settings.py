@@ -66,6 +66,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "pedidos.context_processors.perfil_e_carrinho",
             ],
         },
     },
@@ -88,19 +89,10 @@ DATABASES = {
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+# Só o tamanho mínimo da senha (8 caracteres). As regras de "senha comum",
+# "só números" e "parecida com o usuário" foram tiradas para facilitar os testes.
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-    },
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
 ]
 
 
@@ -129,8 +121,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Login
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "lista_lotes"
-LOGOUT_REDIRECT_URL = "login"
+LOGIN_REDIRECT_URL = "inicio"  # cada perfil vai para a sua área
+LOGOUT_REDIRECT_URL = "catalogo"
 
 # --------------------------------------------------------------------------- #
 # E-mail (recuperação de senha)

@@ -1,0 +1,24 @@
+{% load humanize %}{% autoescape off %}Olá, {{ pedido.produtor.nome }}!
+
+Você recebeu um novo pedido no ValeFruta.
+
+Pedido: {{ pedido.codigo }}
+Comprador: {{ pedido.comprador.nome }} ({{ pedido.comprador.get_tipo_display }})
+Telefone: {{ pedido.comprador.telefone }}
+Entrega desejada: {{ pedido.data_entrega_prevista|date:"d/m/Y" }}
+Endereço: {{ pedido.endereco_entrega }}
+Pagamento: {{ pedido.get_forma_pagamento_display }}
+
+Itens:
+{% for item in itens %}- {{ item.quantidade_kg|floatformat:0|intcomma }} kg de {{ item.lote.cultura }} (lote {{ item.lote.codigo }}) a R$ {{ item.preco_unitario|floatformat:2|intcomma }}/kg = R$ {{ item.subtotal|floatformat:2|intcomma }}
+{% endfor %}
+Total: R$ {{ pedido.valor_total|floatformat:2|intcomma }}
+{% if pedido.observacoes %}
+Observações do comprador:
+{{ pedido.observacoes }}
+{% endif %}
+Para aceitar ou recusar o pedido, acesse:
+{{ link }}
+
+Equipe ValeFruta
+{% endautoescape %}

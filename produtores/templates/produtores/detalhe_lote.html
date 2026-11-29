@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load humanize l10n %}
+
+{% block titulo %}{{ lote.cultura }} | ValeFruta{% endblock %}
+
+{% block conteudo %}
+<p><a href="{% url 'catalogo' %}">&lsaquo; voltar ao catálogo</a></p>
+<h2>{{ lote.cultura }} <small class="helptext">lote {{ lote.codigo }}</small></h2>
+
+<div class="duas-colunas">
+    <div>
+        <table>
+            <tr><th>Preço</th><td><strong>R$ {{ lote.preco_kg|floatformat:2|intcomma }}</strong> por kg</td></tr>
+            <tr><th>Disponível</th><td>{{ lote.quantidade_disponivel_kg|floatformat:0|intcomma }} kg</td></tr>
+            <tr><th>Classificação</th><td>{{ lote.get_classificacao_display }}</td></tr>
+            <tr><th>Destino</th><td>{{ lote.get_destino_display }}</td></tr>
+            <tr><th>Colheita</th><td>{{ lote.data_colheita|naturalday:"d/m/Y" }}</td></tr>
+            <tr><th>Validade</th><td>até {{ lote.valido_ate|date:"d/m/Y" }}</td></tr>
+            {% if lote.observacoes %}<tr><th>Observações</th><td>{{ lote.observacoes|linebreaksbr }}</td></tr>{% endif %}
+        </table>
+
+        {% if a_venda %}
+            {% if perfil == "produtor" %}
+                <p class="msg info">Você está com uma conta de produtor. Para comprar, entre com uma conta de comprador.</p>
+            {% else %}
+                <form method="post" action="{% url 'adicionar_ao_carrinho' lote.pk %}" class="caixa" style="margin-top:15px">
+                    {% csrf_token %}
+                    <label for="id_quantidade">Quantidade (kg)</label>
+                    <input type="number" name="quantidade" id="id_quantidade" min="1" step="1"
+                           max="{{ lote.quantidade_disponivel_kg|unlocalize }}" value="100" required style="max-width:150px">
+                    <button type="submit" class="botao">Adicionar ao carrinho</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <p class="msg warning">Este lote não está mais à venda ({{ lote.get_status_display|lower }}).</p>
+        {% endif %}
+    </div>
+
+    <div class="caixa">
+        <h3 style="margin-top:0">{{ produtor.nome }}</h3>
+        <p>
+            {% if reputacao.total %}
+                <span class="estrelas">★</span> {{ reputacao.media|floatformat:1 }} de 5
+                ({{ reputacao.total }} avaliaç{{ reputacao.total|pluralize:"ão,ões" }})
+            {% else %}
+                <span class="helptext">Ainda sem avaliações.</span>
+            {% endif %}
+        </p>
+        <p><strong>{{ lote.propriedade.nome }}</strong><br>
+           {{ lote.propriedade.municipio }}-{{ lote.propriedade.uf }}
+           {% if lote.propriedade.perimetro_irrigado %}<br>{{ lote.propriedade.perimetro_irrigado }}{% endif %}<br>
+           {{ lote.propriedade.area_hectares|floatformat:1|intcomma }} ha · irrigação por {{ lote.propriedade.get_tipo_irrigacao_display|lower }}</p>
+        {% if certificacoes %}
+            <p>{% for c in certificacoes %}<span class="selo" title="{{ c.nome }}">{{ c.sigla }}</span> {% endfor %}</p>
+        {% endif %}
+        {% if produtor.bio %}<p class="helptext">{{ produtor.bio|truncatewords:40 }}</p>{% endif %}
+        {% for a in avaliacoes %}
+            <p style="border-top:1px solid #ddd;padding-top:6px"><span class="estrelas">{{ a.get_nota_display }}</span>
+               <span class="helptext">{{ a.pedido.comprador }} · {{ a.criada_em|date:"d/m/Y" }}</span>
+               {% if a.comentario %}<br>{{ a.comentario|truncatewords:25 }}{% endif %}</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
