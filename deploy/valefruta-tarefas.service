@@ -1,0 +1,11 @@
+# Tarefas diárias: renova os lotes de demonstração e atualiza a cotação
+[Unit]
+Description=ValeFruta - tarefas diárias
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_DIR__/.env
+ExecStart=__APP_DIR__/.venv/bin/python manage.py renovar_lotes
+ExecStart=__APP_DIR__/.venv/bin/python manage.py atualizar_cotacoes

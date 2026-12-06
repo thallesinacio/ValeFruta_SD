@@ -17,16 +17,56 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# --------------------------------------------------------------------------- #
+# Configuração por ambiente (.env)
+# --------------------------------------------------------------------------- #
+# Em produção (VM na nuvem) os valores vêm do arquivo .env na raiz do projeto
+# ou de variáveis de ambiente (o serviço do systemd lê o mesmo .env).
+# Sem .env, valem os padrões de desenvolvimento abaixo.
+def _carregar_env(caminho):
+    if not caminho.exists():
+        return
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or "=" not in linha:
+            continue
+        chave, valor = linha.split("=", 1)
+        os.environ.setdefault(chave.strip(), valor.strip().strip('"').strip("'"))
+
+
+_carregar_env(BASE_DIR / ".env")
+
+
+def _lista(nome, padrao):
+    valor = os.environ.get(nome)
+    if not valor:
+        return padrao
+    return [item.strip() for item in valor.split(",") if item.strip()]
+
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-df2$a!hg#pwg3=@*u1uotbv9_6zg9kaq^%+9e)5oe=ndk_0&*1"
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-df2$a!hg#pwg3=@*u1uotbv9_6zg9kaq^%+9e)5oe=ndk_0&*1",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "1") == "1"
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.56.100", ".pythonanywhere.com"]  # .100 = VM da disciplina (Vagrant)
+# .100 = VM da disciplina (Vagrant). Na VM da nuvem, coloque o IP/domínio no .env.
+ALLOWED_HOSTS = _lista(
+    "ALLOWED_HOSTS",
+    ["localhost", "127.0.0.1", "192.168.56.100", ".pythonanywhere.com"],
+)
+
+# Necessário no Django 4+ para formulários (CSRF) acessados por http(s)://IP
+CSRF_TRUSTED_ORIGINS = _lista("CSRF_TRUSTED_ORIGINS", [])
+
+# Atrás do Nginx: confia no cabeçalho que diz se a conexão original era HTTPS
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if os.environ.get("HTTPS", "0") == "1":
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -81,7 +121,7 @@ WSGI_APPLICATION = "valefruta.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
     }
 }
 
@@ -116,8 +156,9 @@ USE_THOUSAND_SEPARATOR = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_URL = "/static/"
+# O Nginx serve os arquivos estáticos daqui (gerados pelo collectstatic)
+STATIC_ROOT = os.environ.get("STATIC_ROOT", str(BASE_DIR / "staticfiles"))
 
 # Login
 LOGIN_URL = "login"
