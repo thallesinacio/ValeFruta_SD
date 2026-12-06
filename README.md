@@ -123,6 +123,62 @@ Quando a VM é suspensa e depois retomada, a rede às vezes volta sem configura�
 
 ---
 
+## Como publicar numa VM Linux na nuvem (produção)
+
+Funciona em qualquer VM Ubuntu 20.04 ou mais nova (AWS, Azure, Google Cloud,
+Oracle Cloud, servidor da universidade...). O caminho de uma requisição fica assim:
+
+```
+Navegador ──HTTP :80──▶ Nginx ──▶ Gunicorn (127.0.0.1:8000) ──▶ Django ──▶ SQLite
+                          └── /static/ servido direto pelo Nginx
+```
+
+Arquivos usados (pasta `deploy/`):
+
+| Arquivo | Para que serve |
+|---|---|
+| `instalar_vm.sh` | instala tudo e (re)inicia os serviços |
+| `env.example` | modelo do `.env` (chave secreta, DEBUG, hosts, e-mail) |
+| `valefruta.service` | serviço do systemd que mantém o Gunicorn rodando |
+| `valefruta-tarefas.service` / `.timer` | roda `renovar_lotes` e `atualizar_cotacoes` todo dia às 06:00 |
+| `nginx-valefruta.conf` | proxy reverso do Nginx na porta 80 |
+
+### Passo a passo
+
+1. Crie a VM e libere a **porta 80** (e 22 para o SSH) no firewall/grupo de segurança do provedor.
+2. Entre por SSH e clone o projeto:
+   ```bash
+   sudo apt-get update && sudo apt-get install -y git
+   git clone https://github.com/thallesinacio/ValeFruta_SD.git
+   cd ValeFruta_SD
+   ```
+3. Rode o instalador (ele descobre o IP público sozinho; se quiser, passe o IP ou domínio):
+   ```bash
+   sudo bash deploy/instalar_vm.sh            # ou: sudo bash deploy/instalar_vm.sh 1.2.3.4
+   ```
+   Ele instala Python/Nginx, cria o `.venv`, gera um `.env` com chave secreta nova e
+   `DEBUG=0`, roda `migrate`, `collectstatic`, `renovar_lotes` e `atualizar_cotacoes`,
+   e ativa os serviços.
+4. Acesse `http://IP-DA-VM/`.
+
+### Atualizar depois de um `git pull`
+
+```bash
+cd ValeFruta_SD && git pull && sudo bash deploy/instalar_vm.sh
+```
+
+### Comandos úteis
+
+```bash
+sudo systemctl status valefruta          # o Gunicorn está rodando?
+sudo journalctl -u valefruta -f          # logs (e e-mails, se não houver SMTP)
+sudo systemctl restart valefruta         # reinicia após mudar o .env
+sudo .venv/bin/python manage.py createsuperuser   # novo admin
+```
+
+Para usar HTTPS com um domínio: `sudo apt install certbot python3-certbot-nginx`,
+`sudo certbot --nginx -d seu.dominio`, depois `HTTPS=1` no `.env` e reinicie o serviço.
+
 ## Como rodar direto no Windows, sem a VM (opcional)
 
 Requer Python 3.8 ou superior.
