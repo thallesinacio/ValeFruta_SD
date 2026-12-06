@@ -7,6 +7,8 @@ from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from pedidos.cotacoes import cotacoes_atuais
+
 from .forms import FiltroCatalogoForm, LoteForm, ProdutorForm, PropriedadeForm, UsuarioForm
 from .models import Lote, Propriedade, lotes_a_venda
 from .perfis import comprador_de, produtor_de
@@ -80,6 +82,7 @@ def catalogo(request):
     parametros.pop("pagina", None)
     return render(request, "produtores/catalogo.html", {
         "filtro": filtro, "pagina": pagina, "parametros": parametros.urlencode(),
+        "cotacoes": cotacoes_atuais(),
     })
 
 
@@ -97,6 +100,7 @@ def detalhe_lote(request, pk):
         "lote": lote, "produtor": produtor, "a_venda": a_venda,
         "reputacao": reputacao, "avaliacoes": ultimas,
         "certificacoes": lote.propriedade.certificacoes.all(),
+        "cotacoes": cotacoes_atuais(),
     })
 
 

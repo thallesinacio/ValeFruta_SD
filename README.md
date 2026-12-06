@@ -341,14 +341,37 @@ CPF/CNPJ). A senha só precisa ter 8 caracteres.
 compradores fictícios com senha `senha123` (por exemplo `agatha.costa`); ou
 crie uma conta nova em `/cadastro/`.
 
+### API externa: cotação do dólar e do euro
+
+O site consome a [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas)
+(gratuita, sem cadastro), em `pedidos/cotacoes.py`:
+
+- `GET https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL` devolve
+  JSON com `bid` (compra), `ask` (venda) e `create_date` de cada moeda.
+- O resultado é gravado no model `CotacaoCambio` (uma linha por moeda por dia).
+- O catálogo mostra o dólar e o euro do dia; lotes de exportação mostram o
+  preço em US$/kg; o detalhe do lote mostra o preço em US$ e em €.
+- Quando ainda não há cotação de hoje, o catálogo busca sozinho (no máximo uma
+  tentativa a cada 10 minutos). Se a API não responder, usa a última cotação
+  salva e avisa na tela.
+- Para forçar a atualização (ou agendar no servidor):
+
+```bash
+python manage.py atualizar_cotacoes
+```
+
+No PythonAnywhere gratuito, o site só acessa sites de uma lista liberada.
+Confira se `economia.awesomeapi.com.br` está nela; se não estiver, o site
+mostra a última cotação salva.
+
 ### Testes automatizados
 
 ```bash
 python manage.py test
 ```
 
-São 28 testes: validação de CPF/CNPJ, filtro de culturas, paginação,
+São 33 testes: validação de CPF/CNPJ, filtro de culturas, paginação,
 humanização, recuperação de senha, catálogo e filtros, carrinho anônimo,
 pedidos (divisão por produtor, baixa e devolução de estoque), status,
-permissões, e-mails, avaliação e cadastros. Passam no Python 3.8 + Django 3.2
+permissões, e-mails, avaliação, cadastros e a API de cotação (com a resposta simulada, sem internet). Passam no Python 3.8 + Django 3.2
 da VM e no Python 3.13 + Django 5.2.

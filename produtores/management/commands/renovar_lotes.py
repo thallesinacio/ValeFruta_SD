@@ -27,18 +27,20 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true", help="Não grava nada.")
 
     def handle(self, *args, **opcoes):
-        lotes = Lote.objects.filter(status=Lote.Status.DISPONIVEL, quantidade_disponivel_kg__gt=0)
+        hoje = timezone.localdate()
+        # só os lotes disponíveis que já venceram; os cadastrados de verdade
+        # (ainda na validade) ficam como estão
+        disponiveis = Lote.objects.filter(status=Lote.Status.DISPONIVEL, quantidade_disponivel_kg__gt=0)
+        vencidos = [l.pk for l in disponiveis if l.valido_ate < hoje]
+        lotes = Lote.objects.filter(pk__in=vencidos)
         mais_recente = lotes.aggregate(m=Max("data_colheita"))["m"]
+        antes = lotes_a_venda().count()
         if mais_recente is None:
-            self.stdout.write("Nenhum lote disponível com estoque.")
+            self.stdout.write(f"Nenhum lote vencido para renovar ({antes} lotes no catálogo).")
             return
 
-        # o lote colhido mais recentemente passa a ter sido colhido hoje
-        dias = (timezone.localdate() - mais_recente).days
-        antes = lotes_a_venda().count()
-        if dias <= 0:
-            self.stdout.write(f"As datas já estão atualizadas ({antes} lotes no catálogo).")
-            return
+        # o lote vencido colhido mais recentemente passa a ter sido colhido hoje
+        dias = (hoje - mais_recente).days
 
         self.stdout.write(f"Avançando {lotes.count()} lotes em {dias} dias...")
         if opcoes["dry_run"]:
