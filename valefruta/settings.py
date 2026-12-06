@@ -148,3 +148,10 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # link de redefinição vale 24 horas
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --------------------------------------------------------------------------- #
+# Cotação do dólar e do euro (AwesomeAPI, ver pedidos/cotacoes.py)
+# --------------------------------------------------------------------------- #
+# Com True, o catálogo busca a cotação na API quando ainda não há uma de hoje.
+# Os testes desligam isso para não depender da internet.
+COTACAO_BUSCA_AUTOMATICA = True

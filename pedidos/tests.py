@@ -2,18 +2,23 @@
 status, e-mails e avaliação.  Rodar com:  python manage.py test
 """
 
+import json
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
+from urllib.error import URLError
 
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from produtores.models import Cultura, Lote, Produtor, Propriedade
 
-from .models import Avaliacao, Comprador, Pedido
+from . import cotacoes
+from .models import Avaliacao, Comprador, CotacaoCambio, Pedido
 
 SENHA = "Fruta!Boa2026"
 
@@ -29,7 +34,8 @@ def criar_produtor(username, documento, municipio="Petrolina"):
     return produtor, prop
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                   COTACAO_BUSCA_AUTOMATICA=False)
 class FluxoCompraTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -208,6 +214,7 @@ class FluxoCompraTests(TestCase):
         self.assertEqual(list(produtor.get(reverse("pedidos_recebidos")).context["pagina"]), [pedido])
 
 
+@override_settings(COTACAO_BUSCA_AUTOMATICA=False)
 class CadastroTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -287,3 +294,80 @@ class CadastroTests(TestCase):
         User.objects.create_user("outro", email="novo@ex.com", password=SENHA)
         resposta = self.client.post(reverse("cadastro_produtor"), self.dados_conta())
         self.assertIn("email", resposta.context["usuario_form"].errors)
+
+
+# --------------------------------------------------------------------------- #
+# API externa de cotação (a resposta da AwesomeAPI é simulada)
+# --------------------------------------------------------------------------- #
+
+RESPOSTA_API = {
+    "USDBRL": {"code": "USD", "codein": "BRL", "bid": "5.2279", "ask": "5.2285",
+               "create_date": "2026-12-05 11:55:53"},
+    "EURBRL": {"code": "EUR", "codein": "BRL", "bid": "5.8462", "ask": "5.8497",
+               "create_date": "2026-12-05 11:55:56"},
+}
+
+
+def resposta_falsa(dados):
+    """Imita o objeto devolvido por urlopen (usado com 'with')."""
+    resposta = mock.MagicMock()
+    resposta.read.return_value = json.dumps(dados).encode("utf-8")
+    resposta.__enter__.return_value = resposta
+    return resposta
+
+
+class CotacaoTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @mock.patch("pedidos.cotacoes.urlopen")
+    def test_atualizar_grava_compra_e_venda(self, urlopen):
+        urlopen.return_value = resposta_falsa(RESPOSTA_API)
+        cotacoes.atualizar_cotacoes()
+        usd = CotacaoCambio.objects.get(moeda="USD")
+        self.assertEqual((usd.compra, usd.venda), (Decimal("5.2279"), Decimal("5.2285")))
+        self.assertEqual(str(usd.data), "2026-12-05")
+        self.assertEqual(usd.fonte, "AwesomeAPI")
+        # rodar de novo no mesmo dia atualiza em vez de duplicar
+        cotacoes.atualizar_cotacoes()
+        self.assertEqual(CotacaoCambio.objects.count(), 2)
+
+    @mock.patch("pedidos.cotacoes.urlopen", side_effect=URLError("sem rede"))
+    def test_api_fora_do_ar_usa_ultima_cotacao(self, urlopen):
+        CotacaoCambio.objects.create(moeda="USD", data="2026-09-30", compra=Decimal("5.10"),
+                                     venda=Decimal("5.11"))
+        with self.assertRaises(cotacoes.ErroCotacao):
+            cotacoes.atualizar_cotacoes()
+        atuais = cotacoes.cotacoes_atuais()
+        self.assertEqual(atuais["USD"].venda, Decimal("5.11"))
+        self.assertTrue(atuais["falhou"])
+
+    @mock.patch("pedidos.cotacoes.urlopen")
+    def test_resposta_inesperada(self, urlopen):
+        urlopen.return_value = resposta_falsa({"USDBRL": {"bid": "abc"}})
+        with self.assertRaises(cotacoes.ErroCotacao):
+            cotacoes.atualizar_cotacoes()
+        self.assertFalse(CotacaoCambio.objects.exists())
+
+    @mock.patch("pedidos.cotacoes.urlopen")
+    def test_tenta_no_maximo_uma_vez_a_cada_10_minutos(self, urlopen):
+        urlopen.side_effect = URLError("sem rede")
+        cotacoes.cotacoes_atuais()
+        cotacoes.cotacoes_atuais()
+        self.assertEqual(urlopen.call_count, 1)
+
+    @mock.patch("pedidos.cotacoes.urlopen")
+    def test_fim_de_semana_nao_e_falha(self, urlopen):
+        # sábado: a API responde com a cotação de sexta; não é erro
+        urlopen.return_value = resposta_falsa(RESPOSTA_API)
+        atuais = cotacoes.cotacoes_atuais()
+        self.assertFalse(atuais["falhou"])
+        self.assertEqual(str(atuais["USD"].data), "2026-12-05")
+        cotacoes.cotacoes_atuais()
+        self.assertEqual(urlopen.call_count, 1)  # não consulta de novo antes de 10 minutos
+
+    def test_conversao_para_dolar(self):
+        from produtores.templatetags.valefruta_extras import em_moeda
+        usd = CotacaoCambio(moeda="USD", venda=Decimal("5.00"), compra=Decimal("4.99"))
+        self.assertEqual(em_moeda(Decimal("3.50"), usd), Decimal("0.70"))
+        self.assertEqual(em_moeda(Decimal("3.50"), None), "")

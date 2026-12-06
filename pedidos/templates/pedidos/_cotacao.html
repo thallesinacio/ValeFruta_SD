@@ -1,0 +1,14 @@
+{% comment %}
+Faixa com a cotação do dia (AwesomeAPI). Recebe "cotacoes" de cotacoes_atuais().
+{% endcomment %}
+{% load humanize %}
+{% if cotacoes.USD %}
+<p class="cotacao">
+    <strong>Dólar:</strong> R$ {{ cotacoes.USD.venda|floatformat:2 }}
+    {% if cotacoes.EUR %}· <strong>Euro:</strong> R$ {{ cotacoes.EUR.venda|floatformat:2 }}{% endif %}
+    <span class="helptext">
+        · cotação de venda de {{ cotacoes.USD.data|naturalday:"d/m/Y" }}, fonte {{ cotacoes.USD.fonte }}
+        {% if cotacoes.falhou %}(a API não respondeu agora; mostrando a última salva){% endif %}
+    </span>
+</p>
+{% endif %}
