@@ -74,6 +74,21 @@ class LoteFormTests(BaseProdutorTestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("cultura", form.errors)
 
+    def test_preco_aceita_virgula_e_ponto(self):
+        dados = {
+            "propriedade": self.propriedade.pk, "cultura": self.uva.pk,
+            "classificacao": "cat1", "destino": "interno",
+            "quantidade_kg": "500", "quantidade_disponivel_kg": "400",
+            "data_colheita": timezone.localdate().isoformat(), "validade_dias": "15",
+        }
+        for digitado, esperado in [("30", "30"), ("30,00", "30"), ("29,9", "29.90"), ("29.90", "29.90")]:
+            with self.subTest(digitado=digitado):
+                form = LoteForm(produtor=self.produtor, data={**dados, "preco_kg": digitado})
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data["preco_kg"], Decimal(esperado))
+        # o campo é de texto: a roda do mouse não altera o valor
+        self.assertEqual(LoteForm(produtor=self.produtor).fields["preco_kg"].widget.input_type, "text")
+
 
 class ListaLotesTests(BaseProdutorTestCase):
     @classmethod

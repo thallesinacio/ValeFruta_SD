@@ -2,12 +2,15 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
 from produtores.forms import DICAS_CADASTRO, DocumentoTelefoneMixin
 from produtores.perfis import kg
-from django.utils import timezone
 
+from .carrinho import QTD_MINIMA
 from .models import Avaliacao, Comprador, Pedido
+
+PRAZO_MAXIMO_ENTREGA_DIAS = 60
 
 
 class CompradorForm(DocumentoTelefoneMixin, forms.ModelForm):
@@ -22,7 +25,7 @@ class CompradorForm(DocumentoTelefoneMixin, forms.ModelForm):
 
 
 class AdicionarCarrinhoForm(forms.Form):
-    quantidade = forms.DecimalField(label="Quantidade (kg)", min_value=Decimal("1"),
+    quantidade = forms.DecimalField(label="Quantidade (kg)", min_value=QTD_MINIMA,
                                     max_digits=10, decimal_places=2)
 
     def __init__(self, *args, lote, ja_no_carrinho=Decimal("0"), **kwargs):
@@ -57,8 +60,8 @@ class FinalizarPedidoForm(forms.Form):
         hoje = timezone.localdate()
         if data < hoje:
             raise forms.ValidationError("A data de entrega não pode estar no passado.")
-        if data > hoje + timedelta(days=60):
-            raise forms.ValidationError("Escolha uma data nos próximos 60 dias.")
+        if data > hoje + timedelta(days=PRAZO_MAXIMO_ENTREGA_DIAS):
+            raise forms.ValidationError(f"Escolha uma data nos próximos {PRAZO_MAXIMO_ENTREGA_DIAS} dias.")
         return data
 
 

@@ -1,0 +1,11 @@
+# Teste no próprio computador, sem domínio e sem HTTPS:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build postgres web
+# e abra http://localhost:8001
+services:
+  web:
+    ports:
+      - "8001:8000"
+    environment:
+      DJANGO_DEBUG: "1"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8001

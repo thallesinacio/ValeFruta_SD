@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia do ValeFruta</title>
+<meta name="claude:search" content="Guia de estudo de um projeto Django de vitrine de frutas: explica models, apps, URLs, views, formulários, admin e conceitos de sistemas distribuídos, lista as mudanças recomendadas e traz o passo a passo de deploy com Docker Compose numa VM gratuita da Google Cloud e a compra de um domínio .com.br. Página longa com diagrama da arquitetura, tabelas e blocos de código copiáveis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: study guide for a student team, scanned before a 30-minute defence
+   IDEA an export fruit-crate label: deep leaf green field, mango-yellow stamp, ruled panels
+   PICTURE the request path drawn as stations through the cloud VM (navegador → proxy → Django → Postgres)
+   COLOUR leaf green ground band, white paper, mango #ffb000 for the stamp, grape #8a1c5c for what is missing
+   TYPE Archivo 800 titles, Inter body, JetBrains Mono code
+   LAYOUT green title band with the route diagram full width under it; then sections in one 1100px column, tables and code full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1510);--ink:light-dark(#121a14,#e6efe7);--mut:light-dark(#4d5c51,#9fb3a4);--leaf:light-dark(#1d5c2c,#1d5c2c);--leaf2:light-dark(#e8f2ea,#16241a);--mango:#ffb000;--grape:light-dark(#8a1c5c,#e07ab4);--line:light-dark(#d5ded7,#2a3a2e);--code:light-dark(#f3f6f3,#121d15)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:800;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--leaf)}
+:root[data-theme=dark] a{color:#7fd08f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:#7fd08f}}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--leaf);color:#fff}
+.top p{color:#e3f0e5}
+.stamp{display:inline-block;background:var(--mango);color:#1a1200;font-weight:600;padding:4px 12px;border-radius:4px;margin-bottom:14px}
+.lead{font-size:18px;max-width:64ch}
+.route{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;margin-top:28px;align-items:stretch}
+.zone{border:2px dashed #ffffff70;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.zone b.z{font-size:14px;color:#ffe3a3}
+.vm{background:#ffffff14}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.st{background:#fff;color:#122016;border-radius:8px;padding:10px 12px;flex:1 1 150px;box-shadow:0 2px 0 #0003}
+.st b{display:block;font-family:Archivo,sans-serif}
+.st span{font-size:14px;color:#3f5246}
+.st.db{border-left:6px solid var(--mango)}
+.st.ext{background:#ffffffe6}
+.arr{font-size:22px;color:var(--mango);font-weight:800;flex:none}
+.net{font-size:13px;color:#d8ead9}
+@media(max-width:820px){.route{grid-template-columns:minmax(0,1fr)}.route>.arr{transform:rotate(90deg);justify-self:center}}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:20px;font-size:14px;font-weight:600}
+nav.scroll a:hover{background:var(--leaf2)}
+@media(max-width:900px){nav.scroll{position:static}}
+section{border-top:1px solid var(--line)}
+.tbl{overflow-x:auto;margin:10px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td code,p code,li code{font:14px "JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.ok,.par,.no{font-weight:600;white-space:nowrap;padding:2px 9px;border-radius:12px;font-size:13px}
+.ok{background:#d9efdc;color:#124a1f}
+.par{background:#ffe7ad;color:#5a3d00}
+.no{background:#f6d6e6;color:#6b0f43}
+.code{position:relative;margin:10px 0 18px}
+.code pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px;font:13.5px/1.55 "JetBrains Mono",monospace;overflow-x:auto}
+.code .cp{position:absolute;top:8px;right:8px;font:600 13px Inter,sans-serif;background:var(--leaf);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;min-height:32px}
+.code .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mut);margin-bottom:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.card h3{margin-top:0}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:18px 0}
+.tally div{background:var(--leaf2);border-radius:10px;padding:14px}
+.tally b{display:block;font:800 clamp(28px,4vw,40px)/1 Archivo,sans-serif}
+.tally span{font-size:14px;color:var(--mut)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 18px 48px;border-left:2px solid var(--line);margin-left:16px}
+.steps>li::before{content:counter(s);position:absolute;left:-17px;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--leaf);color:#fff;font:800 15px/32px Archivo,sans-serif;text-align:center}
+.steps>li:last-child{border-color:transparent}
+.steps h3{margin:2px 0 6px}
+.warn{border-left:5px solid var(--grape);background:color-mix(in srgb,var(--grape) 9%,var(--bg));padding:12px 14px;border-radius:6px;margin:12px 0}
+.tip{border-left:5px solid var(--mango);background:color-mix(in srgb,var(--mango) 12%,var(--bg));padding:12px 14px;border-radius:6px;margin:12px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<div class="stamp">Entrega final · até 15/12, 12h (UTC-3)</div>
+<h1>ValeFruta: o código explicado e o caminho até a nuvem</h1>
+<p class="lead" style="margin-top:14px">Quase todos os requisitos obrigatórios já estão no código e os 34 testes passam. Faltam três coisas para a entrega final: <b>PostgreSQL</b> no lugar do SQLite, <b>deploy numa VM de nuvem com domínio próprio</b> e um <b>processo de migração e carga inicial</b> pronto para rodar. Este guia explica o código parte por parte e mostra como fazer o deploy no padrão do professor: VM na Google Cloud e Docker Compose com os containers web, postgres, pgadmin, proxy e ssl.</p>
+
+<div class="route" aria-label="Caminho de uma requisição no deploy proposto">
+  <div class="zone"><b class="z">Internet</b>
+    <div class="st"><b>Navegador</b><span>https://valefruta.com.br</span></div>
+    <div class="st ext"><b>DNS (Registro.br)</b><span>registros A → IP da VM</span></div>
+  </div>
+  <div class="arr">→</div>
+  <div class="zone vm"><b class="z">VM e2-micro na Google Cloud · Docker Compose</b>
+    <div class="row">
+      <div class="st"><b>proxy + ssl</b><span>nginx-proxy e Let's Encrypt, portas 80/443</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>web</b><span>gunicorn + Django: apps produtores e pedidos</span></div>
+      <div class="arr">→</div>
+      <div class="st db"><b>postgres</b><span>10 tabelas do projeto + auth/sessões</span></div>
+    </div>
+    <div class="row"><div class="st"><b>pgadmin</b><span>adm.valefruta.com.br</span></div><span class="net">redes: frontend (proxy, web, pgadmin) e backend (web, pgadmin, postgres)</span></div>
+  </div>
+  <div class="arr">→</div>
+  <div class="zone"><b class="z">Serviços externos</b>
+    <div class="st ext"><b>AwesomeAPI</b><span>cotação USD/EUR (JSON)</span></div>
+    <div class="st ext"><b>SMTP Gmail</b><span>senha e avisos de pedido</span></div>
+  </div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Seções">
+<a href="#requisitos">Requisitos</a><a href="#estrutura">Projeto e apps</a><a href="#models">Models</a><a href="#urls">URLs</a><a href="#views">Views</a><a href="#forms">Formulários</a><a href="#admin">Admin</a><a href="#recursos">Recursos Django</a><a href="#sd">Sistemas distribuídos</a><a href="#mudancas">Mudanças</a><a href="#deploy">Deploy</a><a href="#dominio">Domínio</a><a href="#apresentacao">Apresentação</a>
+</nav>
+
+<section id="requisitos" class="band"><div class="wrap">
+<h2>Requisitos do professor × o que o projeto já tem</h2>
+<div class="tally">
+<div><b>10</b><span>models do projeto (pede 7 a 10)</span></div>
+<div><b>2</b><span>apps próprios (pede pelo menos 2)</span></div>
+<div><b>34</b><span>testes automatizados passando</span></div>
+<div><b>3</b><span>itens obrigatórios ainda pendentes</span></div>
+</div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Requisito</th><th>Situação</th><th>Onde está ou o que falta</th></tr></thead>
+<tbody>
+<tr><td>7 a 10 models</td><td><span class="ok">feito</span></td><td>5 em <code>produtores/models.py</code> e 5 em <code>pedidos/models.py</code></td></tr>
+<tr><td>Admin customizado (fieldsets, inlines)</td><td><span class="ok">feito</span></td><td><code>produtores/admin.py</code> e <code>pedidos/admin.py</code></td></tr>
+<tr><td>Autenticação + recuperação de senha</td><td><span class="ok">feito</span></td><td>views do Django em <code>valefruta/urls.py</code>, templates em <code>produtores/templates/contas/</code></td></tr>
+<tr><td>Envio de e-mail</td><td><span class="par">parcial</span></td><td>código pronto (<code>pedidos/notificacoes.py</code>); em produção falta configurar o SMTP, senão os e-mails só aparecem no log</td></tr>
+<tr><td>Validação de dados</td><td><span class="ok">feito</span></td><td>validators nos campos, <code>clean()</code> nos models, <code>clean_*</code> nos forms, CPF/CNPJ com dígito verificador</td></tr>
+<tr><td>Banco de dados (sugere MariaDB, Postgres, MySQL)</td><td><span class="no">falta</span></td><td>hoje é SQLite; o padrão Docker do professor usa <code>postgres</code> + <code>pgadmin</code></td></tr>
+<tr><td>Humanização</td><td><span class="ok">feito</span></td><td><code>intcomma</code>, <code>naturalday</code> e o filtro <code>tempo_atras</code> em "Meus lotes"</td></tr>
+<tr><td>Framework de mensagens</td><td><span class="ok">feito</span></td><td><code>messages.success/error/info</code> nas views, exibidas em <code>base.html</code></td></tr>
+<tr><td>Paginação</td><td><span class="ok">feito</span></td><td>catálogo (12), meus lotes (10), meus pedidos e pedidos recebidos (10)</td></tr>
+<tr><td>Projeto com 2+ aplicações</td><td><span class="ok">feito</span></td><td><code>produtores</code> e <code>pedidos</code></td></tr>
+<tr><td>Deploy em nuvem free tier + domínio</td><td><span class="no">falta</span></td><td>hoje está no PythonAnywhere, sem domínio próprio. Ver <a href="#deploy">Deploy</a></td></tr>
+<tr><td>Processo de migração e carga inicial</td><td><span class="no">falta</span></td><td>existe o <code>popular_banco</code>, mas falta o roteiro automático no deploy</td></tr>
+<tr><td>Desejável: sessões anônimas</td><td><span class="ok">feito</span></td><td>carrinho em <code>pedidos/carrinho.py</code></td></tr>
+<tr><td>Desejável: consumir API REST</td><td><span class="ok">feito</span></td><td>AwesomeAPI em <code>pedidos/cotacoes.py</code></td></tr>
+<tr><td>Desejável: fornecer API</td><td><span class="no">falta</span></td><td>o padrão do professor reserva <code>api.dominio</code>; ver <a href="#mudancas">Mudanças</a></td></tr>
+<tr><td>Desejável: internacionalização pt/en</td><td><span class="no">falta</span></td><td>só <code>pt-br</code> hoje</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="estrutura" class="band"><div class="wrap">
+<h2>Projeto é a configuração; app é um pedaço do negócio</h2>
+<p>No Django, o <b>projeto</b> (<code>valefruta/</code>) junta tudo: configurações, URLs principais e o ponto de entrada do servidor (WSGI). Um <b>app</b> é um módulo com uma responsabilidade própria: tem seus models, views, URLs, templates, admin e testes, e é ligado ao projeto em <code>INSTALLED_APPS</code>. Por ser independente, um app pode ser reaproveitado em outro projeto.</p>
+<div class="cols">
+<div class="card"><h3>valefruta/ (projeto)</h3><ul>
+<li><code>settings.py</code>: apps instalados, banco, idioma (<code>pt-br</code>), fuso (<code>America/Recife</code>), e-mail, login</li>
+<li><code>urls.py</code>: admin, login/logout, recuperação de senha e <code>include()</code> dos apps</li>
+<li><code>wsgi.py</code> / <code>asgi.py</code>: por onde o gunicorn ou o servidor chama o Django</li></ul></div>
+<div class="card"><h3>produtores/ (oferta)</h3><ul>
+<li>Certificacao, Cultura, Produtor, Propriedade, Lote</li>
+<li>Catálogo público, detalhe do lote, área do produtor</li>
+<li>Comandos <code>popular_banco</code> e <code>renovar_lotes</code></li>
+<li>Templates base (<code>base.html</code>, <code>paginacao.html</code>) e filtros próprios</li></ul></div>
+<div class="card"><h3>pedidos/ (demanda)</h3><ul>
+<li>Comprador, Pedido, ItemPedido, Avaliacao, CotacaoCambio</li>
+<li>Carrinho em sessão, finalizar pedido, status, avaliação</li>
+<li>E-mails (<code>notificacoes.py</code>), cotação (<code>cotacoes.py</code>)</li>
+<li>Context processor que informa o perfil e o carrinho a todos os templates</li></ul></div>
+</div>
+<h3>Ciclo de uma requisição (padrão MVT)</h3>
+<p><b>URL</b> (<code>urls.py</code> escolhe a view) → <b>middleware</b> (sessão, CSRF, autenticação, mensagens) → <b>View</b> (função em <code>views.py</code>) → <b>Model</b> (o ORM gera o SQL) → <b>Template</b> (HTML com <code>{% %}</code> e <code>{{ }}</code>) → resposta HTTP. O Django chama esse padrão de MVT. No MVC clássico, a view do Django faz o papel do controller e o template faz o papel da view.</p>
+<p>Os outros 7 apps instalados são do próprio Django: <code>admin</code>, <code>auth</code>, <code>contenttypes</code>, <code>sessions</code>, <code>messages</code>, <code>staticfiles</code> e <code>humanize</code>.</p>
+</div></section>
+
+<section id="models" class="band"><div class="wrap">
+<h2>Models: cada classe vira uma tabela</h2>
+<p>Um <b>model</b> é uma classe Python que herda de <code>models.Model</code>. Cada atributo vira uma coluna, cada objeto vira uma linha, e as relações (<code>ForeignKey</code>, <code>OneToOneField</code>, <code>ManyToManyField</code>) viram chaves estrangeiras ou tabelas de ligação. O comando <code>makemigrations</code> compara os models com o banco e gera os arquivos de migração; o comando <code>migrate</code> executa o SQL desses arquivos.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Model</th><th>Guarda</th><th>Relações</th><th>Regras principais</th></tr></thead>
+<tbody>
+<tr><td><b>Certificacao</b></td><td>Selos como GlobalG.A.P. e Orgânico</td><td>N↔N Propriedade</td><td><code>sigla</code> única</td></tr>
+<tr><td><b>Cultura</b></td><td>Fruta + variedade (Manga Tommy Atkins)</td><td>N↔N Propriedade; 1→N Lote</td><td>par (fruta, variedade) único; ciclo de 30 a 730 dias</td></tr>
+<tr><td><b>Produtor</b></td><td>Dados do produtor rural</td><td>1↔1 User; 1→N Propriedade; 1→N Pedido</td><td>CPF/CNPJ com máscara e dígito verificador; telefone por regex</td></tr>
+<tr><td><b>Propriedade</b></td><td>Fazenda, sítio, lote irrigado</td><td>N→1 Produtor; N↔N Cultura e Certificacao; 1→N Lote</td><td>nome único por produtor; latitude e longitude dentro do Vale; área de 0,5 a 5.000 ha</td></tr>
+<tr><td><b>Lote</b></td><td>A oferta à venda</td><td>N→1 Propriedade; N→1 Cultura (PROTECT); 1→N ItemPedido</td><td>disponível ≤ colhido; colheita não pode ser futura; a cultura precisa ser da propriedade; preço de R$ 0,10 a R$ 100</td></tr>
+<tr><td><b>Comprador</b></td><td>Feirante, mercado, exportador…</td><td>1↔1 User; 1→N Pedido</td><td>CPF/CNPJ válido</td></tr>
+<tr><td><b>Pedido</b></td><td>Compra de um comprador a um produtor</td><td>N→1 Comprador e Produtor (PROTECT); 1→N Item; 1↔1 Avaliacao</td><td>entrega prevista não pode ser antes do pedido; <code>data_entrega</code> só quando entregue</td></tr>
+<tr><td><b>ItemPedido</b></td><td>Quantidade de um lote no pedido</td><td>N→1 Pedido; N→1 Lote</td><td>lote do mesmo produtor do pedido; quantidade ≤ estoque; par (pedido, lote) único</td></tr>
+<tr><td><b>Avaliacao</b></td><td>Notas de 1 a 5 e comentário</td><td>1↔1 Pedido</td><td>só para pedido entregue; no máximo uma por pedido</td></tr>
+<tr><td><b>CotacaoCambio</b></td><td>USD e EUR por dia</td><td>nenhuma</td><td>par (moeda, data) único; venda ≥ compra</td></tr>
+</tbody></table></div>
+<div class="cols">
+<div class="card"><h3>Três camadas de validação</h3>
+<ol><li><b>No campo</b>: <code>validators=[MinValueValidator(...)]</code>, <code>RegexValidator</code>, <code>choices</code>, <code>max_length</code>.</li>
+<li><b>No model</b>: <code>clean()</code> confere regras que envolvem mais de um campo (disponível ≤ colhido). O <code>ModelForm</code> chama <code>full_clean()</code> automaticamente; no código, <code>criar_pedidos</code> chama na mão.</li>
+<li><b>No banco</b>: <code>unique=True</code> e <code>UniqueConstraint</code> viram restrições SQL, que valem mesmo fora do Django.</li></ol></div>
+<div class="card"><h3>on_delete: o que acontece ao apagar</h3>
+<ul><li><code>CASCADE</code>: apaga junto. Apagar a propriedade apaga os lotes dela.</li>
+<li><code>PROTECT</code>: impede. Não dá para apagar um lote que já foi vendido, nem uma cultura com lotes, nem um comprador com pedidos. Isso preserva o histórico de vendas.</li></ul>
+<p style="margin-top:10px"><b>TextChoices</b> (<code>Lote.Status</code>, <code>Pedido.Status</code>) guarda um código curto no banco e mostra o rótulo com <code>get_status_display()</code>.</p></div>
+<div class="card"><h3>Consultas que valem citar</h3>
+<ul><li><code>PedidoQuerySet.com_totais()</code>: <code>annotate</code> + <code>Sum(F(qtd) * F(preço))</code>, ou seja, o total é calculado pelo banco, não em Python.</li>
+<li><code>lotes_a_venda()</code>: disponível, com estoque e dentro da validade.</li>
+<li><code>select_related</code> e <code>prefetch_related</code> evitam o problema N+1 (uma consulta por linha da tabela).</li></ul></div>
+</div>
+</div></section>
+
+<section id="urls" class="band"><div class="wrap">
+<h2>URLs: um arquivo principal que inclui o de cada app</h2>
+<p>As rotas seguem o padrão do Django: <code>path()</code> com conversores (<code>&lt;int:pk&gt;</code>, <code>&lt;str:codigo&gt;</code>) e um <code>name=</code> em cada rota, usado nos templates com <code>{% url 'catalogo' %}</code> e nas views com <code>redirect("lista_lotes")</code>. Assim, se o endereço mudar, nada quebra.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>URL</th><th>Nome</th><th>Quem usa</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>catalogo</td><td>todos</td><td>vitrine com busca, filtros, ordenação e paginação</td></tr>
+<tr><td><code>/catalogo/lote/&lt;id&gt;/</code></td><td>detalhe_lote</td><td>todos</td><td>lote, reputação do produtor, preço em US$ e €</td></tr>
+<tr><td><code>/cadastro/</code>, <code>/cadastro/produtor/</code>, <code>/cadastro/comprador/</code></td><td>cadastro…</td><td>visitante</td><td>cria o usuário e o perfil na mesma transação</td></tr>
+<tr><td><code>/login/</code>, <code>/logout/</code>, <code>/senha/…</code></td><td>login, password_reset…</td><td>todos</td><td>views prontas do <code>django.contrib.auth</code></td></tr>
+<tr><td><code>/lotes/</code>, <code>/lotes/novo/</code></td><td>lista_lotes, novo_lote</td><td>produtor</td><td>lista paginada e cadastro de lote</td></tr>
+<tr><td><code>/propriedades/…</code></td><td>lista/nova/editar_propriedade</td><td>produtor</td><td>CRUD das propriedades</td></tr>
+<tr><td><code>/carrinho/…</code></td><td>carrinho, adicionar…, atualizar…, finalizar_pedido</td><td>visitante e comprador</td><td>carrinho na sessão; o login só é pedido ao finalizar</td></tr>
+<tr><td><code>/pedidos/</code>, <code>/pedidos/recebidos/</code></td><td>meus_pedidos, pedidos_recebidos</td><td>comprador / produtor</td><td>listas com abas por status</td></tr>
+<tr><td><code>/pedidos/&lt;código&gt;/</code>, <code>…/status/</code>, <code>…/avaliar/</code></td><td>detalhe, mudar_status, avaliar</td><td>as duas partes</td><td>andamento, cancelamento e avaliação</td></tr>
+<tr><td><code>/admin/</code></td><td>admin</td><td>staff</td><td>painel administrativo customizado</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="views" class="band"><div class="wrap">
+<h2>Views: o que acontece em cada página</h2>
+<p>Todas as views são funções (FBV). As que exigem conta usam <code>@login_required</code>; as que só aceitam POST usam <code>@require_POST</code>. Atalhos usados: <code>render</code>, <code>redirect</code>, <code>get_object_or_404</code>.</p>
+<div class="cols">
+<div class="card"><h3>catalogo</h3><p>Monta a consulta aos poucos: busca textual com <code>Q(...) | Q(...)</code> (OU entre campos) e depois filtros por fruta, cidade, UF, preço e destino. Ordena e pagina com <code>Paginator(lotes, 12)</code>. Os filtros entram em <code>parametros</code> para não se perderem ao trocar de página. Também mostra a cotação do dia.</p></div>
+<div class="card"><h3>cadastro_produtor / cadastro_comprador</h3><p>Dois formulários na mesma tela (<code>prefix="conta"</code> e <code>prefix="perfil"</code>). Se os dois forem válidos, o <code>User</code> e o perfil são salvos dentro de <code>transaction.atomic()</code>: se um falhar, o outro não fica gravado pela metade. Depois o usuário já entra logado.</p></div>
+<div class="card"><h3>novo_lote</h3><p>O <code>LoteForm</code> recebe o produtor e só mostra as propriedades e culturas dele. <code>form.save(commit=False)</code> cria o objeto sem gravar, para gerar o código de rastreio (<code>VF26-00001</code>) antes do <code>save()</code>.</p></div>
+<div class="card"><h3>Carrinho (sessão anônima)</h3><p>A classe <code>Carrinho</code> guarda <code>{"id_do_lote": "kg"}</code> em <code>request.session</code>. Funciona sem login porque o <code>SessionMiddleware</code> cria um cookie de sessão. Ao fazer login, o Django troca a chave da sessão mas mantém os dados, então o carrinho continua lá. Cada leitura confere o estoque atual do banco.</p></div>
+<div class="card"><h3>finalizar_pedido → criar_pedidos</h3><p>Exige login de comprador (redireciona com <code>?next=</code>). Agrupa os itens por produtor e, dentro de <code>@transaction.atomic</code>, cria um pedido por produtor. Cada lote é relido com <code>select_for_update()</code> antes de baixar o estoque. Se algum item falhar, nada é gravado. Depois envia os e-mails.</p></div>
+<div class="card"><h3>mudar_status (máquina de estados)</h3><p><code>ACOES_PRODUTOR</code> define as transições permitidas: pendente → aceito → em transporte → entregue, e recusar ou cancelar volta o estoque com <code>devolver_estoque</code>. O comprador só pode cancelar enquanto o pedido está pendente. Qualquer outra ação recebe uma mensagem de erro.</p></div>
+<div class="card"><h3>_lista (meus pedidos e recebidos)</h3><p>Uma função só para as duas listas. Conta os pedidos por status para as abas (<code>values_list("status").annotate(n=Count("id"))</code>), calcula o total com frete no banco e pagina de 10 em 10.</p></div>
+<div class="card"><h3>Permissões</h3><p><code>_pedido_do_usuario</code> só libera o pedido para o comprador, para o produtor ou para alguém da equipe (staff); qualquer outro recebe <code>PermissionDenied</code> (403). <code>proxima_url</code> usa <code>url_has_allowed_host_and_scheme</code> para o <code>?next=</code> não redirecionar para outro site (open redirect).</p></div>
+</div>
+<h3>Templates</h3>
+<p><code>base.html</code> tem o menu, que muda conforme o perfil, e o laço de mensagens. As outras páginas fazem <code>{% extends "base.html" %}</code> e preenchem o bloco <code>conteudo</code>. A variável <code>perfil</code> chega em todo template pelo context processor <code>pedidos.context_processors.perfil_e_carrinho</code>. Os filtros próprios ficam em <code>produtores/templatetags/valefruta_extras.py</code>: <code>tempo_atras</code> ("há 2 meses") e <code>em_moeda</code> (R$ → US$).</p>
+</div></section>
+
+<section id="forms" class="band"><div class="wrap">
+<h2>Formulários: ModelForm quando há model, Form quando não há</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Form</th><th>Tipo</th><th>Destaque</th></tr></thead>
+<tbody>
+<tr><td>UsuarioForm</td><td>herda <code>UserCreationForm</code></td><td>e-mail obrigatório e único (<code>clean_email</code>), porque é usado na recuperação de senha</td></tr>
+<tr><td>ProdutorForm, CompradorForm</td><td>ModelForm + <code>DocumentoTelefoneMixin</code></td><td>aceita CPF/CNPJ e telefone só com números e coloca a máscara antes da validação do model</td></tr>
+<tr><td>PropriedadeForm</td><td>ModelForm</td><td>checkboxes para culturas e certificações; <code>clean_nome</code> confere o nome único por produtor (o produtor não é campo do form)</td></tr>
+<tr><td>LoteForm</td><td>ModelForm</td><td><code>__init__</code> limita o <code>queryset</code> às propriedades e culturas do produtor logado</td></tr>
+<tr><td>FiltroCatalogoForm</td><td>Form</td><td>filtros por GET; <code>clean()</code> confere se o preço mínimo é menor que o máximo</td></tr>
+<tr><td>AdicionarCarrinhoForm</td><td>Form</td><td>não deixa somar mais que o disponível, contando o que já está no carrinho</td></tr>
+<tr><td>FinalizarPedidoForm</td><td>Form</td><td>data de entrega entre hoje e 60 dias</td></tr>
+<tr><td>AvaliacaoForm</td><td>ModelForm</td><td>estrelas com <code>RadioSelect</code> e <code>TypedChoiceField(coerce=int)</code></td></tr>
+</tbody></table></div>
+<p>Toda tela com formulário POST usa <code>{% csrf_token %}</code>: o <code>CsrfViewMiddleware</code> recusa um envio que venha de outro site (proteção contra CSRF).</p>
+</div></section>
+
+<section id="admin" class="band"><div class="wrap">
+<h2>Admin: um painel de gestão, não só o CRUD padrão</h2>
+<div class="cols">
+<div class="card"><h3>Organização da tela</h3><ul>
+<li><code>fieldsets</code> separam os campos em blocos ("Identificação", "Estoque e preço"); <code>"classes": ("collapse",)</code> recolhe um bloco</li>
+<li><code>list_display</code>, <code>list_filter</code>, <code>search_fields</code>, <code>ordering</code>, <code>list_per_page</code>, <code>date_hierarchy</code></li>
+<li><code>list_editable = ("ativo",)</code> edita direto na lista</li>
+<li><code>autocomplete_fields</code> e <code>filter_horizontal</code> para chaves estrangeiras e relações N↔N grandes</li></ul></div>
+<div class="card"><h3>Inlines (dependências)</h3><ul>
+<li>Produtor → Propriedades (<code>TabularInline</code>)</li>
+<li>Propriedade → Lotes</li>
+<li>Cultura → Lotes (somente leitura)</li>
+<li>Comprador → Pedidos (somente leitura)</li>
+<li>Pedido → Itens + Avaliação (<code>StackedInline</code>, <code>max_num=1</code>)</li></ul></div>
+<div class="card"><h3>Colunas calculadas</h3><p><code>get_queryset</code> faz <code>annotate</code> com <code>Count</code>, <code>Avg</code> e <code>Sum</code>, e <code>@admin.display(ordering=...)</code> deixa ordenar por essas colunas: nota média do produtor, valor em estoque, total comprado. Valores em reais com <code>brl()</code>, links entre objetos com <code>link_admin()</code>.</p></div>
+</div>
+</div></section>
+
+<section id="recursos" class="band"><div class="wrap">
+<h2>Recursos obrigatórios: onde mostrar na apresentação</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Recurso</th><th>Arquivo</th><th>Como demonstrar</th></tr></thead>
+<tbody>
+<tr><td>Recuperação de senha</td><td><code>valefruta/urls.py</code></td><td>"Esqueceu a senha?" no login com <code>produtor.teste@valefruta.local</code>; com SMTP configurado o e-mail chega de verdade</td></tr>
+<tr><td>E-mail de pedido e de status</td><td><code>pedidos/notificacoes.py</code></td><td>fazer um pedido e aceitar com o produtor; uma falha no envio não desfaz o pedido</td></tr>
+<tr><td>Humanização</td><td><code>lista_lotes.html</code>, <code>valefruta_extras.py</code></td><td>"1.500 kg", "R$ 3,50", "ontem", "há 2 meses"</td></tr>
+<tr><td>Mensagens</td><td>todas as views, <code>base.html</code></td><td>faixa verde ao salvar um lote, vermelha com dados inválidos</td></tr>
+<tr><td>Paginação</td><td><code>paginacao.html</code></td><td>entrar como <code>machado.ltda</code> (43 lotes, 5 páginas) ou <code>/?pagina=2</code></td></tr>
+<tr><td>Validação</td><td>models e forms</td><td>lote com disponível maior que o colhido e colheita no futuro; CPF com o último dígito trocado</td></tr>
+<tr><td>Sessão anônima</td><td><code>pedidos/carrinho.py</code></td><td>montar o carrinho deslogado, entrar e ver que continua lá</td></tr>
+<tr><td>API externa</td><td><code>pedidos/cotacoes.py</code></td><td>cotação no catálogo; <code>python manage.py atualizar_cotacoes</code></td></tr>
+<tr><td>Testes</td><td><code>*/tests.py</code></td><td><code>python manage.py test</code>: 34 testes</td></tr>
+</tbody></table></div>
+<p>Usuários de teste: <code>admin</code>/<code>admin123</code> (trocar em produção), <code>produtor_teste</code>/<code>valefruta2026</code>, compradores fictícios com a senha <code>senha123</code> (por exemplo <code>agatha.costa</code>).</p>
+</div></section>
+
+<section id="sd" class="band"><div class="wrap">
+<h2>Sistemas distribuídos dentro do ValeFruta</h2>
+<p>A disciplina é Sistemas Distribuídos, então a arguição deve puxar para concorrência, comunicação e falhas. Estes são os conceitos que o projeto já mostra:</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Conceito</th><th>O que é</th><th>No projeto</th></tr></thead>
+<tbody>
+<tr><td>Cliente-servidor</td><td>o cliente pede, o servidor responde</td><td>navegador → nginx → gunicorn/Django → PostgreSQL: três processos que se comunicam pela rede</td></tr>
+<tr><td>HTTP sem estado + sessão</td><td>cada requisição é independente; o estado fica no servidor, identificado por um cookie</td><td>carrinho anônimo guardado na tabela <code>django_session</code></td></tr>
+<tr><td>Condição de corrida</td><td>dois processos mexem no mesmo dado e o resultado depende da ordem</td><td>dois compradores querendo os últimos 100 kg do mesmo lote</td></tr>
+<tr><td>Exclusão mútua (lock pessimista)</td><td>trava o recurso antes de mexer</td><td><code>select_for_update()</code> no lote vira <code>SELECT … FOR UPDATE</code> no PostgreSQL</td></tr>
+<tr><td>Transação ACID</td><td>atomicidade, consistência, isolamento, durabilidade</td><td><code>transaction.atomic</code>: vários pedidos e baixas de estoque, tudo ou nada</td></tr>
+<tr><td>Lock otimista</td><td>não trava; na hora de gravar confere se o dado mudou</td><td>proposta: <code>UPDATE … WHERE disponivel &gt;= qtd</code> com <code>F()</code>, ver <a href="#mudancas">Mudanças</a></td></tr>
+<tr><td>Chamada a serviço remoto</td><td>comunicação direta por HTTP com outro sistema</td><td>AwesomeAPI devolve JSON; timeout de 3 a 5 segundos</td></tr>
+<tr><td>Tolerância a falhas</td><td>o sistema continua de pé se uma parte cai</td><td>API fora do ar → usa a última cotação salva e avisa; SMTP fora do ar → o pedido continua registrado</td></tr>
+<tr><td>Cache</td><td>cópia local para não repetir chamadas caras</td><td>no máximo uma consulta à API a cada 10 minutos (<code>cache.add</code>)</td></tr>
+<tr><td>Proxy reverso</td><td>um servidor na frente que recebe e repassa as requisições</td><td>nginx-proxy termina o HTTPS e encaminha cada subdomínio ao container certo</td></tr>
+<tr><td>Containers e isolamento</td><td>cada serviço no seu ambiente, ligados por redes virtuais</td><td>rede <code>frontend</code> exposta, rede <code>backend</code> só com o banco</td></tr>
+</tbody></table></div>
+<div class="warn"><b>Atenção com o SQLite.</b> O SQLite ignora <code>select_for_update</code> e trava o banco inteiro em cada escrita. Hoje o projeto não vende a mais, mas o segundo comprador recebe "database is locked" em vez de esperar a vez. Com PostgreSQL a trava passa a ser por linha, como o código foi escrito. Esse é um bom argumento para a troca de banco na apresentação.</div>
+<details><summary>Perguntas prováveis na arguição, com respostas curtas</summary>
+<ul>
+<li><b>O que acontece se dois compradores fecham o último lote ao mesmo tempo?</b> O primeiro trava a linha do lote com <code>select_for_update</code>. O segundo espera, relê o estoque já baixado e o <code>full_clean()</code> do item recusa a quantidade. A transação dele é desfeita inteira.</li>
+<li><b>Por que um pedido por produtor?</b> Cada produtor aceita, envia e entrega de forma independente. Um pedido com vários vendedores teria status misturados.</li>
+<li><b>Por que guardar <code>preco_unitario</code> no item, se o lote já tem preço?</b> Para o histórico não mudar quando o produtor alterar o preço depois.</li>
+<li><b>Por que o carrinho fica na sessão, e não numa tabela?</b> Para funcionar sem login. A sessão fica no banco e é ligada ao navegador por um cookie.</li>
+<li><b>E se a AwesomeAPI cair?</b> O catálogo continua funcionando com a última cotação salva e mostra um aviso; tenta de novo depois de 10 minutos.</li>
+<li><b>Para que serve o proxy?</b> Recebe as portas 80 e 443, cuida do certificado HTTPS e encaminha cada subdomínio para o container certo. O Django fica numa rede interna.</li>
+<li><b>Por que <code>PROTECT</code> no lote do item?</b> Para não apagar um lote que já foi vendido e perder o histórico do pedido.</li>
+<li><b>Qual a diferença entre <code>migrate</code> e <code>makemigrations</code>?</b> <code>makemigrations</code> escreve o plano de mudança a partir dos models; <code>migrate</code> aplica esse plano no banco.</li>
+</ul></details>
+</div></section>
+
+<section id="mudancas" class="band"><div class="wrap">
+<h2>Mudanças recomendadas, em ordem de prioridade</h2>
+<h3>Obrigatórias para a entrega final</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>#</th><th>Mudança</th><th>Por quê</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Trocar SQLite por PostgreSQL (com <code>psycopg</code>)</td><td>é o banco sugerido e o do padrão Docker do professor; faz o <code>select_for_update</code> funcionar</td></tr>
+<tr><td>2</td><td>Configurações de produção por variáveis de ambiente</td><td>hoje <code>SECRET_KEY</code> está no código, <code>DEBUG=True</code> e <code>ALLOWED_HOSTS</code> é fixo; com HTTPS atrás de proxy também é preciso <code>CSRF_TRUSTED_ORIGINS</code> e <code>SECURE_PROXY_SSL_HEADER</code></td></tr>
+<tr><td>3</td><td>gunicorn + whitenoise + <code>collectstatic</code></td><td><code>runserver</code> não é servidor de produção; com <code>DEBUG=False</code> o Django para de servir o CSS do admin</td></tr>
+<tr><td>4</td><td>Arquivos Docker (<code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>entrypoint.sh</code>, <code>.env.prod</code> de exemplo)</td><td>é o padrão do professor; o <code>entrypoint.sh</code> é o "processo de migração" pedido</td></tr>
+<tr><td>5</td><td>Carga inicial: exportar o SQLite atual para <code>carga_inicial.json</code></td><td>leva todos os dados, inclusive o <code>produtor_teste</code>, que o <code>popular_banco</code> não cria</td></tr>
+<tr><td>6</td><td>SMTP real e senha nova para o admin</td><td>sem SMTP a recuperação de senha não envia nada; <code>admin123</code> está no README público</td></tr>
+</tbody></table></div>
+<h3>Importantes para a parte de SD (concorrência resolvida no banco)</h3>
+<div class="cols">
+<div class="card"><h3>7. Regras de estoque como CheckConstraint</h3><p>Hoje "disponível ≥ 0" e "disponível ≤ colhido" só existem em Python. Como restrição, o próprio banco recusa um valor inválido, venha de onde vier.</p></div>
+<div class="card"><h3>8. Baixa de estoque com F()</h3><p>Hoje o código lê, subtrai em Python e grava. Com <code>F()</code> o banco subtrai numa única instrução <code>UPDATE … WHERE disponivel &gt;= qtd</code>, que é atômica mesmo sem trava.</p></div>
+<div class="card"><h3>9. Trava do pedido em mudar_status</h3><p>Dois cliques simultâneos em "cancelar" podem devolver o estoque duas vezes. Reler o pedido com <code>select_for_update()</code> dentro da transação e conferir o status de novo resolve.</p></div>
+<div class="card"><h3>10. Código do pedido sem count()+1</h3><p><code>gerar_codigo_pedido</code> e <code>gerar_codigo_lote</code> contam linhas e somam 1. Dois pedidos ao mesmo tempo geram o mesmo código, e o <code>unique</code> devolve erro 500. Gerar o código a partir do <code>pk</code> depois de salvar, ou tentar de novo ao receber <code>IntegrityError</code>.</p></div>
+</div>
+<div class="code"><div class="fn">produtores/models.py · class Lote · Meta</div><button class="cp">Copiar</button><pre>constraints = [
+    models.CheckConstraint(condition=Q(quantidade_disponivel_kg__gte=0),
+                           name="lote_disponivel_nao_negativo"),
+    models.CheckConstraint(condition=Q(quantidade_disponivel_kg__lte=F("quantidade_kg")),
+                           name="lote_disponivel_ate_colhido"),
+]
+# Django 5.1+: "condition="; no 3.2/4.x o nome do parâmetro é "check="</pre></div>
+<div class="code"><div class="fn">pedidos/views.py · dentro de criar_pedidos</div><button class="cp">Copiar</button><pre>baixou = (Lote.objects
+          .filter(pk=lote.pk, quantidade_disponivel_kg__gte=item["quantidade"])
+          .update(quantidade_disponivel_kg=F("quantidade_disponivel_kg") - item["quantidade"]))
+if not baixou:  # outro comprador levou antes
+    raise ValidationError(f"{lote.codigo}: estoque insuficiente.")
+Lote.objects.filter(pk=lote.pk, quantidade_disponivel_kg=0).update(status=Lote.Status.ESGOTADO)</pre></div>
+<div class="code"><div class="fn">pedidos/views.py · dentro de mudar_status</div><button class="cp">Copiar</button><pre>with transaction.atomic():
+    pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)  # relê travado
+    if not transicao_permitida(pedido, acao, eh_comprador, eh_produtor):
+        ...  # outro clique já mudou o status: mensagem de erro e sai
+    if novo_status == Pedido.Status.CANCELADO:
+        devolver_estoque(pedido)
+    ...</pre></div>
+<h3>Desejáveis que ainda faltam (pontos extras)</h3>
+<div class="cols">
+<div class="card"><h3>11. API própria em JSON</h3><p>Duas ou três rotas somente leitura com <code>JsonResponse</code> já cumprem o item "fornecer API para outros sistemas", sem instalar nada: <code>/api/lotes/</code> (paginado), <code>/api/lotes/&lt;id&gt;/</code> e <code>/api/produtores/&lt;id&gt;/</code>. No deploy, essas rotas respondem também em <code>api.dominio</code>.</p></div>
+<div class="card"><h3>12. Internacionalização pt/en</h3><p><code>LocaleMiddleware</code>, <code>LANGUAGES</code>, <code>{% trans %}</code> no menu e no catálogo, e um seletor de idioma (<code>set_language</code>). Os arquivos <code>.po</code> precisam do pacote <code>gettext</code> (<code>makemessages</code> / <code>compilemessages</code>).</p></div>
+<div class="card"><h3>13. Arquivos que não entram no Git</h3><p>Colocar <code>*.pem</code>, <code>.env.prod</code> e <code>carga_inicial.json</code> no <code>.gitignore</code> (o fixture tem e-mails fictícios e hashes de senha). A chave SSH do professor fica na raiz do projeto, mas não pode ir para o repositório.</p></div>
+</div>
+</div></section>
+
+<section id="deploy" class="band"><div class="wrap">
+<h2>Deploy no padrão do professor: VM gratuita + Docker Compose</h2>
+<p>O PDF do professor mostra este caminho: criar a VM no Compute Engine, gerar a chave SSH, subir os containers <code>web</code>, <code>postgres</code>, <code>pgadmin</code>, <code>proxy</code> e <code>ssl</code> com <code>docker compose up -d</code>, e acessar por subdomínios (<code>www</code>, <code>adm</code>, <code>api</code>, <code>status</code>). Os arquivos abaixo seguem essa estrutura, trocando <code>projetosd</code> por <code>valefruta</code>.</p>
+<div class="tip"><b>Custo:</b> o free tier da Google Cloud dá 1 VM e2-micro por mês nas regiões <code>us-west1</code>, <code>us-central1</code> ou <code>us-east1</code>, com até 30 GB de disco padrão. Crie um alerta de orçamento de R$ 5 em Faturamento: o IP externo e o tráfego podem gerar centavos de cobrança, e há relatos de contas novas em que a VM não apareceu como gratuita. Confira no primeiro dia. Fonte: <a href="https://cloud.google.com/free/docs/compute-getting-started">documentação do free tier</a>.</div>
+<ol class="steps">
+<li><h3>Preparar o código (no seu PC)</h3>
+<p>Aplicar as mudanças 1 a 5. Adicionar ao <code>requirements.txt</code>:</p>
+<div class="code"><div class="fn">requirements.txt</div><button class="cp">Copiar</button><pre>Django&gt;=4.2,&lt;6.0
+Faker&gt;=24.0
+gunicorn&gt;=22.0
+psycopg[binary]&gt;=3.1
+whitenoise&gt;=6.6</pre></div>
+<p>Com <code>psycopg</code> 3, o mínimo passa a ser Django 4.2, então a VM Vagrant antiga (Django 3.2) deixa de ser o ambiente de referência.</p>
+<div class="code"><div class="fn">valefruta/settings.py · trechos que mudam</div><button class="cp">Copiar</button><pre>SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-so-para-desenvolvimento")
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+
+if os.environ.get("POSTGRES_DB"):
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ["POSTGRES_DB"],
+        "USER": os.environ["POSTGRES_USER"],
+        "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+        "HOST": os.environ.get("POSTGRES_HOST", "postgres"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+    }}
+else:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+
+# logo depois de SecurityMiddleware na lista MIDDLEWARE:
+#   "whitenoise.middleware.WhiteNoiseMiddleware",
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # o HTTPS termina no proxy
+if not DEBUG:
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True</pre></div>
+<p>Exportar os dados do SQLite. O <code>-X utf8</code> evita que o Windows estrague os acentos:</p>
+<div class="code"><div class="fn">PowerShell, na pasta do projeto</div><button class="cp">Copiar</button><pre>.venv\Scripts\python.exe -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions --indent 1 -o carga_inicial.json</pre></div>
+</li>
+<li><h3>Arquivos do Docker (na raiz do projeto)</h3>
+<div class="code"><div class="fn">Dockerfile</div><button class="cp">Copiar</button><pre>FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["sh", "entrypoint.sh"]</pre></div>
+<div class="code"><div class="fn">entrypoint.sh (o processo de migração e carga inicial)</div><button class="cp">Copiar</button><pre>#!/bin/sh
+set -e
+python manage.py migrate --noinput                 # cria e atualiza as tabelas
+python manage.py collectstatic --noinput           # CSS do admin para o whitenoise
+# carga inicial só se o banco estiver vazio
+if ! python manage.py shell -c "from produtores.models import Produtor; import sys; sys.exit(0 if Produtor.objects.exists() else 1)"; then
+    python manage.py loaddata carga_inicial.json
+fi
+python manage.py renovar_lotes                     # traz os lotes fictícios para hoje
+exec gunicorn valefruta.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60</pre></div>
+<div class="code"><div class="fn">docker-compose.yml</div><button class="cp">Copiar</button><pre>services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    restart: unless-stopped
+    env_file: .env.prod
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+
+  web:
+    build: .
+    container_name: web
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      VIRTUAL_HOST: valefruta.com.br,www.valefruta.com.br,api.valefruta.com.br
+      VIRTUAL_PORT: "8000"
+      LETSENCRYPT_HOST: valefruta.com.br,www.valefruta.com.br,api.valefruta.com.br
+    depends_on: [postgres]
+    networks: [frontend, backend]
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: pgadmin
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      VIRTUAL_HOST: adm.valefruta.com.br
+      VIRTUAL_PORT: "80"
+      LETSENCRYPT_HOST: adm.valefruta.com.br
+    networks: [frontend, backend]
+
+  proxy:
+    image: nginxproxy/nginx-proxy:latest
+    container_name: proxy
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      - certs:/etc/nginx/certs
+      - vhost:/etc/nginx/vhost.d
+      - html:/usr/share/nginx/html
+    networks: [frontend]
+
+  ssl:
+    image: nginxproxy/acme-companion:latest
+    container_name: ssl
+    restart: unless-stopped
+    environment:
+      NGINX_PROXY_CONTAINER: proxy
+      DEFAULT_EMAIL: email-da-equipe@gmail.com
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - certs:/etc/nginx/certs
+      - vhost:/etc/nginx/vhost.d
+      - html:/usr/share/nginx/html
+      - acme:/etc/acme.sh
+    networks: [frontend]
+
+volumes: {pgdata: {}, certs: {}, vhost: {}, html: {}, acme: {}}
+networks: {frontend: {}, backend: {}}</pre></div>
+<div class="code"><div class="fn">.env.prod (criar só no servidor; nunca no Git)</div><button class="cp">Copiar</button><pre>DJANGO_SECRET_KEY=troque-por-uma-chave-longa-e-aleatoria
+DJANGO_DEBUG=0
+DJANGO_ALLOWED_HOSTS=valefruta.com.br,www.valefruta.com.br,api.valefruta.com.br
+DJANGO_CSRF_TRUSTED_ORIGINS=https://valefruta.com.br,https://www.valefruta.com.br
+POSTGRES_DB=valefruta
+POSTGRES_USER=valefruta
+POSTGRES_PASSWORD=troque-esta-senha
+POSTGRES_HOST=postgres
+PGADMIN_DEFAULT_EMAIL=email-da-equipe@gmail.com
+PGADMIN_DEFAULT_PASSWORD=troque-esta-senha-tambem
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=email-da-equipe@gmail.com
+EMAIL_HOST_PASSWORD=senha-de-app-do-gmail
+DEFAULT_FROM_EMAIL=ValeFruta &lt;email-da-equipe@gmail.com&gt;</pre></div>
+<p>Para gerar a <code>DJANGO_SECRET_KEY</code>: <code>python -c "import secrets; print(secrets.token_urlsafe(50))"</code>. A senha do Gmail é uma <a href="https://myaccount.google.com/apppasswords">senha de app</a> (exige verificação em duas etapas), não a senha normal da conta.</p>
+<p>Antes de ir para a nuvem, dá para testar tudo no seu PC (o Docker já está instalado aqui): <code>docker compose up -d --build</code> e <code>docker logs -f web</code>. O HTTPS só funciona com o domínio real; localmente o professor usa <code>/etc/hosts</code> e um certificado autoassinado.</p>
+</li>
+<li><h3>Criar a VM na Google Cloud</h3>
+<ul><li>Acesse <a href="https://console.cloud.google.com/compute/instances">console.cloud.google.com/compute/instances</a> e ative o faturamento (pede cartão, mas o free tier não cobra dentro do limite).</li>
+<li>Criar instância: série <b>E2</b>, tipo <b>e2-micro</b>, região <b>us-central1</b> (ou us-east1 / us-west1), disco <b>Persistente padrão</b> de 30 GB, imagem Debian 12 ou Ubuntu 24.04 LTS.</li>
+<li>Em Firewall, marque <b>Permitir tráfego HTTP</b> e <b>Permitir tráfego HTTPS</b>.</li>
+<li>Em Rede VPC → Endereços IP, promova o IP externo da VM a <b>estático</b>; senão ele muda quando a VM reinicia e o domínio para de apontar.</li></ul></li>
+<li><h3>Chave SSH (como no PDF)</h3>
+<div class="code"><div class="fn">PowerShell</div><button class="cp">Copiar</button><pre>ssh-keygen -t rsa -f projetosd.pem -C seu_usuario -b 2048</pre></div>
+<p>Cole o conteúdo de <code>projetosd.pem.pub</code> em VM → Editar → Chaves SSH. Depois conecte com o IP externo:</p>
+<div class="code"><div class="fn">PowerShell</div><button class="cp">Copiar</button><pre>ssh -i projetosd.pem seu_usuario@IP_DA_VM</pre></div></li>
+<li><h3>Preparar a VM (só uma vez)</h3>
+<div class="code"><div class="fn">na VM (bash)</div><button class="cp">Copiar</button><pre># swap de 2 GB: a e2-micro tem só 1 GB de RAM
+sudo fallocate -l 2G /swapfile &amp;&amp; sudo chmod 600 /swapfile &amp;&amp; sudo mkswap /swapfile &amp;&amp; sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Docker e o plugin compose (script oficial da Docker)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   # saia e entre de novo no ssh depois disso
+
+git clone https://github.com/SEU-USUARIO/SEU-REPO.git valefruta
+cd valefruta
+nano .env.prod   # cole o conteúdo da seção anterior com as senhas reais</pre></div>
+<p>O <code>carga_inicial.json</code> não está no Git. Envie do seu PC com <code>scp -i projetosd.pem carga_inicial.json seu_usuario@IP_DA_VM:~/valefruta/</code>.</p></li>
+<li><h3>Apontar o domínio para a VM</h3>
+<p>No painel do Registro.br, em DNS → Editar zona, crie registros <b>A</b> com o IP estático da VM para <code>@</code> (o domínio sem www), <code>www</code>, <code>adm</code>, <code>api</code> e, se usar, <code>status</code>. A propagação costuma levar de minutos a algumas horas. Confira com <code>nslookup valefruta.com.br</code>.</p></li>
+<li><h3>Subir os containers</h3>
+<div class="code"><div class="fn">na VM, dentro de ~/valefruta</div><button class="cp">Copiar</button><pre>docker compose up -d --build
+docker ps                      # devem aparecer web, postgres, pgadmin, proxy e ssl
+docker logs -f web             # acompanha a migração e a carga inicial
+docker logs -f ssl             # acompanha a emissão dos certificados
+docker exec -it web python manage.py changepassword admin</pre></div>
+<p>O certificado só sai depois que o DNS já aponta para a VM. Se o <code>ssl</code> reclamar, espere a propagação e rode <code>docker restart ssl</code>.</p></li>
+<li><h3>Atualizar depois de mudar o código</h3>
+<div class="code"><div class="fn">na VM</div><button class="cp">Copiar</button><pre>cd ~/valefruta &amp;&amp; git pull &amp;&amp; docker compose up -d --build web</pre></div>
+<p>As migrações novas rodam sozinhas pelo <code>entrypoint.sh</code>. Os dados ficam no volume <code>pgdata</code> e não se perdem ao recriar o container.</p></li>
+</ol>
+<details><summary>Opcional: status.valefruta.com.br (monitor de disponibilidade)</summary>
+<p>O professor também lista <code>status.</code>. O Uptime Kuma é um container leve que pinga o site e mostra o histórico. Use só se sobrar memória na e2-micro.</p>
+<div class="code"><button class="cp">Copiar</button><pre>  status:
+    image: louislam/uptime-kuma:1
+    container_name: status
+    restart: unless-stopped
+    environment:
+      VIRTUAL_HOST: status.valefruta.com.br
+      VIRTUAL_PORT: "3001"
+      LETSENCRYPT_HOST: status.valefruta.com.br
+    volumes: [kuma:/app/data]
+    networks: [frontend]
+# e acrescente "kuma: {}" em volumes</pre></div></details>
+</div></section>
+
+<section id="dominio" class="band"><div class="wrap">
+<h2>Domínio: .com.br no Registro.br, cerca de R$ 40 por ano</h2>
+<p>O exemplo do professor termina em <code>.com.br</code>. O caminho mais barato para um <code>.com.br</code> é registrar direto no Registro.br, a entidade oficial do <code>.br</code>, por cerca de R$ 40 por ano. Esse valor vem de fontes secundárias e não mudou desde 2017; confira no site antes de pagar.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Opção</th><th>Custo</th><th>Prós e contras</th></tr></thead>
+<tbody>
+<tr><td><b>Registro.br (.com.br)</b> · recomendado</td><td>~R$ 40/ano</td><td>mesmo padrão do professor; DNS grátis no próprio painel; exige CPF do titular. Por PIX ou cartão a ativação é rápida; boleto pode levar dias</td></tr>
+<tr><td>Registradora credenciada (.com.br)</td><td>às vezes menos no 1º ano</td><td>renovação pode sair mais cara; mesma coisa no fim</td></tr>
+<tr><td>Domínio grátis de estudante</td><td>R$ 0 no 1º ano</td><td>o GitHub Student Developer Pack costuma incluir um domínio por 1 ano em parceiros; confira se ainda vale e se o e-mail da UNIVASF é aceito</td></tr>
+<tr><td>Subdomínio grátis (DuckDNS, sslip.io)</td><td>R$ 0</td><td>funciona com HTTPS, mas não é um domínio próprio; use só se o professor aceitar</td></tr>
+</tbody></table></div>
+<ol>
+<li>Em <a href="https://registro.br">registro.br</a>, pesquise o nome (<code>valefruta.com.br</code> ou uma variação).</li>
+<li>Crie a conta com o CPF de um integrante. Esse integrante fica como titular e responde pelo domínio.</li>
+<li>Escolha 1 ano, deixe "Utilizar os servidores DNS do Registro.br" e pague por PIX.</li>
+<li>Assim que o domínio aparecer como ativo, faça o passo 6 do deploy (registros A).</li>
+</ol>
+<div class="warn"><b>Faça isto primeiro.</b> Pagamento, ativação, DNS e certificado podem somar um ou dois dias. Com o prazo de 15/12 ao meio-dia, compre o domínio e crie a VM logo no início.</div>
+</div></section>
+
+<section id="apresentacao" class="band"><div class="wrap">
+<h2>Apresentação de 30 minutos e entrega</h2>
+<div class="cols">
+<div class="card"><h3>Roteiro sugerido</h3><ol>
+<li>Problema e ideia: produtores do Vale e compradores (2 min)</li>
+<li>Arquitetura: o diagrama do topo deste guia (3 min)</li>
+<li>Models e relações, admin customizado (5 min)</li>
+<li>Demonstração no domínio: catálogo, carrinho anônimo, pedido, e-mail, status, avaliação (10 min)</li>
+<li>Requisitos obrigatórios, um slide cada, com o trecho de código (5 min)</li>
+<li>SD: concorrência no estoque, transação, tolerância a falhas da API, containers (4 min)</li>
+<li>Deploy e migração: <code>docker ps</code>, <code>entrypoint.sh</code>, pgAdmin (1 min)</li></ol></div>
+<div class="card"><h3>O que vai no zip do Classroom</h3><ul>
+<li>Código-fonte, sem <code>.venv</code>, <code>.pem</code>, <code>.env.prod</code> e <code>__pycache__</code></li>
+<li><code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>entrypoint.sh</code> e um <code>.env.example</code> com valores falsos</li>
+<li><code>carga_inicial.json</code> ou instruções para gerar com <code>popular_banco</code></li>
+<li>Slides em PDF</li>
+<li>README com o link do site e os usuários de teste</li></ul></div>
+<div class="card"><h3>Cronograma até 15/12</h3><ul>
+<li><b>Hoje, 07/12:</b> comprar o domínio e criar a VM</li>
+<li><b>08–09/12:</b> mudanças 1 a 6 e teste local com Docker</li>
+<li><b>10/12:</b> deploy na VM, HTTPS e e-mail funcionando</li>
+<li><b>11–12/12:</b> mudanças 7 a 12, se der tempo</li>
+<li><b>13–14/12:</b> slides e ensaio cronometrado</li>
+<li><b>15/12 até 12h:</b> enviar o zip</li></ul></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Feito a partir do código do repositório (34 testes passando em 07/12/2026), da especificação do projeto e do PDF "Projeto Web [local / remoto]" da disciplina. Preços e regras do free tier podem mudar: confira nas páginas oficiais antes de pagar.</p>
+</div></footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.code .cp')) {
+    b.addEventListener('click', async () => {
+      const t = b.parentElement.querySelector('pre').textContent;
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; }
+      catch (e) { b.textContent = 'Selecione e copie'; }
+      setTimeout(() => { b.textContent = 'Copiar'; }, 1800);
+    });
+  }
+}
+</script>
+</body>
+</html>

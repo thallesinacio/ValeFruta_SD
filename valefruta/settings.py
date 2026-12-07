@@ -20,13 +20,36 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-df2$a!hg#pwg3=@*u1uotbv9_6zg9kaq^%+9e)5oe=ndk_0&*1"
+# --------------------------------------------------------------------------- #
+# Configurações que mudam entre desenvolvimento e produção
+# --------------------------------------------------------------------------- #
+# Em produção (Docker), tudo vem do arquivo .env.prod. Sem as variáveis, o
+# projeto roda em modo de desenvolvimento, com SQLite e DEBUG ligado.
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.56.100", ".pythonanywhere.com"]  # .100 = VM da disciplina (Vagrant)
+def _lista(nome, padrao=""):
+    return [item.strip() for item in os.environ.get(nome, padrao).split(",") if item.strip()]
+
+
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-so-para-desenvolvimento-nao-use-em-producao",
+)
+
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+
+# 192.168.56.100 = VM da disciplina (Vagrant)
+ALLOWED_HOSTS = _lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,192.168.56.100")
+
+# Com HTTPS, o Django confere a origem dos formulários. Ex.: https://valefruta.com.br
+CSRF_TRUSTED_ORIGINS = _lista("DJANGO_CSRF_TRUSTED_ORIGINS")
+
+# O HTTPS termina no proxy (nginx); ele avisa o Django por este cabeçalho.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -46,6 +69,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # serve os arquivos estáticos (CSS do admin) sem precisar de um nginx próprio
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -78,12 +103,26 @@ WSGI_APPLICATION = "valefruta.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Com POSTGRES_DB definido (Docker), usa o PostgreSQL. Sem ele, o SQLite local.
+if os.environ.get("POSTGRES_DB"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["POSTGRES_DB"],
+            "USER": os.environ.get("POSTGRES_USER", "postgres"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "postgres"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "CONN_MAX_AGE": 60,
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 # Password validation
@@ -117,7 +156,19 @@ USE_THOUSAND_SEPARATOR = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # preenchido pelo collectstatic
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
+# Erros vão para a saída padrão, onde o "docker logs web" consegue ver.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
 
 # Login
 LOGIN_URL = "login"
@@ -128,8 +179,9 @@ LOGOUT_REDIRECT_URL = "catalogo"
 # E-mail (recuperação de senha)
 # --------------------------------------------------------------------------- #
 # Sem EMAIL_HOST definido, os e-mails são impressos no terminal do runserver
-# (bom para testar na VM). Para enviar de verdade (ex.: no PythonAnywhere),
-# defina as variáveis de ambiente abaixo. Com Gmail, use uma "senha de app".
+# (bom para testar). Para enviar de verdade, defina as variáveis abaixo no
+# .env.prod. Com Gmail, use uma "senha de app". Para testar o envio:
+#   python manage.py sendtestemail seu-email@gmail.com
 #   EMAIL_HOST=smtp.gmail.com  EMAIL_PORT=587
 #   EMAIL_HOST_USER=conta@gmail.com  EMAIL_HOST_PASSWORD=<senha de app>
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")

@@ -8,143 +8,95 @@ Projeto da disciplina **Sistemas Distribuídos (CCMP0054) – UNIVASF**, em Pyth
 
 ---
 
-## Como rodar na máquina virtual da disciplina (`sd`)
+## Como rodar no seu computador (desenvolvimento)
 
-O ambiente oficial é a VM criada pelo pacote `sd.zip`
-(VirtualBox + Vagrant, Ubuntu 20.04, **Python 3.8 e Django 3.2**).
-O projeto é compatível com esse ambiente.
-
-### 1. Onde colocar o projeto
-
-O conteúdo desta pasta deve ficar em `sd\web-folder\pws`, com o `manage.py`
-logo no primeiro nível:
+Requer **Python 3.10 ou superior**. Sem nenhuma variável de ambiente, o projeto
+usa o `db.sqlite3` que já vem populado e roda com `DEBUG` ligado.
 
 ```
-sd\                         ← pasta onde está o Vagrantfile
- ├── Vagrantfile
- ├── scripts\
- ├── resources\
- └── web-folder\
-      └── pws\              ← o projeto ValeFruta fica aqui
-           ├── manage.py
-           ├── db.sqlite3
-           ├── requirements.txt
-           ├── produtores\
-           ├── pedidos\
-           └── valefruta\
-```
-
-Dentro da VM essa pasta aparece como `/vagrant/web-folder/pws`. É esse caminho
-que o script ao entrar na VM.
-
-### 2. Liberar o acesso pelo `localhost` (uma vez só)
-
-Em alguns computadores, o firewall ou o antivírus do Windows bloqueia o acesso
-ao IP da VM (`192.168.56.100`). Para não depender dele, adicione esta linha ao
-`Vagrantfile`, logo abaixo da linha comentada `#config.vm.network "forwarded_port"...`:
-
-```ruby
-config.vm.network "forwarded_port", guest: 8000, host: 8000
-```
-
-Ela redireciona a porta 8000 da VM para a porta 8000 do Windows.
-
-### 3. Ligar a VM
-
-No PowerShell (ou Prompt de Comando), dentro da pasta `sd`:
-
-```
-vagrant up
-```
-
-Se a VM já estava ligada quando você alterou o `Vagrantfile`, use
-`vagrant reload` para aplicar a mudança. Durante a inicialização deve aparecer
-a linha `8000 (guest) => 8000 (host)`.
-
-### 4. Entrar na VM
-
-```
-vagrant ssh
-```
-
-> ⚠️ **O terminal vai parecer travado.** É o comportamento esperado. Ao entrar,
-> o script ativa o ambiente virtual, entra em
-> `/vagrant/web-folder/pws` e inicia o Django com o depurador `debugpy` em modo
-> de espera (`--wait-for-client`). O servidor fica parado até o VS Code se
-> conectar na porta 8001.
->
-> Para rodar sem depurador, aperte **Ctrl+C**. Vai aparecer o prompt:
-> `(venv) vagrant@sd:/vagrant/web-folder/pws$`
-
-### 5. Instalar as dependências (só na primeira vez)
-
-```bash
-pip install -r requirements.txt
-```
-
-O Django já vem instalado na VM. Na prática este comando só instala o
-**Faker**, usado para gerar os dados fictícios.
-
-### 6. Iniciar o servidor
-
-```bash
-python manage.py runserver 0:8000
-```
-
-O `0:8000` é obrigatório: sem ele o Django só aceita conexões de dentro da
-própria VM, e o navegador do Windows não consegue acessar.
-
-Deixe esse terminal aberto enquanto usa o sistema. Para parar o servidor,
-use **Ctrl+C**.
-
-### 7. Acessar o admin
-
-No navegador do Windows:
-
-| | |
-|---|---|
-| **URL** | http://localhost:8000/admin/ |
-| **Usuário** | `admin` |
-| **Senha** | `admin123` |
-
-Se o seu computador não bloquear a rede da VM, também funciona
-http://192.168.56.100:8000/admin/.
-
-### 8. Desligar a VM
-
-Saia da VM com `exit` e, no PowerShell:
-
-```
-vagrant halt
-```
-
-Prefira `vagrant halt` a `vagrant suspend` ou a simplesmente fechar a janela.
-Quando a VM é suspensa e depois retomada, a rede às vezes volta sem configuração.
-
----
-
-## Como rodar direto no Windows, sem a VM (opcional)
-
-Requer Python 3.8 ou superior.
-
-```
-cd caminho\da\pasta\ValeFruta
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+python manage.py renovar_lotes  # traz os lotes fictícios para a data de hoje
 python manage.py runserver
 ```
 
-Acesse http://localhost:8000/admin/ com as mesmas credenciais.
+Acesse http://localhost:8000/. No ambiente de desenvolvimento o admin é
+`admin` / `admin123`; **no servidor essa senha não vale** (veja abaixo).
 
+> A VM Vagrant das primeiras entregas (Python 3.8 + Django 3.2) não é mais
+> suportada: a entrega final usa Django 5.2, PostgreSQL e Docker.
+>
 > Antes de zipar uma entrega, apague a pasta `.venv`: ela tem centenas de MB e
 > não faz parte do projeto.
 
 ---
 
+## Como rodar com Docker (igual ao servidor)
+
+O `docker-compose.yml` segue o padrão da disciplina: containers `web`
+(Django + gunicorn), `postgres`, `pgadmin`, `proxy` (nginx) e `ssl`
+(certificados Let's Encrypt).
+
+1. Copie `.env.example` para `.env.prod` e troque **todas** as senhas.
+   O `.env.prod` não vai para o Git.
+2. Copie `.env.dominio.example` para `.env` e coloque o domínio
+   (`DOMINIO=valefruta.com.br`). O compose monta sozinho `www.`, `api.` e `adm.`.
+3. Suba tudo:
+
+```
+docker compose up -d --build
+docker ps                 # web, postgres, pgadmin, proxy e ssl
+docker logs -f web        # migração e carga inicial
+```
+
+Para testar no próprio computador, sem domínio e sem HTTPS, use o arquivo
+`docker-compose.local.yml`, que publica o Django em http://localhost:8001:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build postgres web
+```
+
+### Processo de migração e carga inicial
+
+O `entrypoint.sh` roda toda vez que o container `web` sobe:
+
+1. `migrate`: cria e atualiza as tabelas no PostgreSQL;
+2. `collectstatic`: junta o CSS e o JS do admin para o whitenoise;
+3. `loaddata carga_inicial.json`: só se o banco estiver vazio (primeira vez);
+4. `definir_admin`: define a senha do admin a partir de `DJANGO_ADMIN_PASSWORD`;
+5. `renovar_lotes`: traz os lotes fictícios para a data de hoje;
+6. `gunicorn`: servidor de produção.
+
+O `carga_inicial.json` é uma cópia dos dados do `db.sqlite3`. Os e-mails dos
+usuários fictícios usam `example.com`, um domínio reservado: com o SMTP real
+ligado, nenhum aviso de pedido chega a uma pessoa de verdade. Para gerar de novo:
+
+```
+python -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions --indent 1 -o carga_inicial.json
+```
+
+### E-mail de verdade (Gmail)
+
+Preencha `EMAIL_HOST_USER` e `EMAIL_HOST_PASSWORD` no `.env.prod` com uma conta
+Gmail e uma [senha de app](https://myaccount.google.com/apppasswords) (exige
+verificação em duas etapas). Para testar o envio:
+
+```
+docker exec -it web python manage.py sendtestemail seu-email@gmail.com
+```
+
+### Atualizar o servidor depois de mudar o código
+
+```
+git pull
+docker compose up -d --build web
+```
+
+---
+
 ## Recriar os dados fictícios
 
-O `db.sqlite3` já vem com as migrations aplicadas e todas as tabelas populadas.
 Para apagar e gerar os dados de novo:
 
 ```bash
@@ -152,9 +104,9 @@ python manage.py popular_banco --limpar
 ```
 
 O comando usa Faker `pt_BR` com semente fixa, então sempre gera os mesmos dados.
-Ele também recria o superusuário `admin` / `admin123`. Os 550 usuários
-fictícios (produtores e compradores) usam a senha `senha123`, mas não têm
-acesso ao admin.
+Ele também recria o superusuário `admin`, com a senha de `DJANGO_ADMIN_PASSWORD`
+(ou `admin123`, se a variável não existir). Os 550 usuários fictícios
+(produtores e compradores) usam a senha `senha123`, mas não têm acesso ao admin.
 
 Para recriar o banco do zero:
 
@@ -170,12 +122,12 @@ python manage.py popular_banco
 
 | Sintoma | Causa | Solução |
 |---|---|---|
-| Terminal parado logo após o `vagrant ssh` | Django esperando o depurador (`debugpy`) | **Ctrl+C** e depois `python manage.py runserver 0:8000` |
-| Navegador não abre `192.168.56.100:8000` | Firewall/antivírus do Windows bloqueando a rede da VM | Use o redirecionamento de porta (passo 2) e acesse `localhost:8000` |
-| Navegador não abre `localhost:8000` | Servidor rodando sem o `0:` ou VM sem o redirecionamento | Confira o passo 6 e rode `vagrant reload` |
-| `vagrant reload` diz que a porta 8000 está em uso | Outro programa usando a porta 8000 no Windows | Troque `host: 8000` por `host: 8080` e acesse `localhost:8080` |
-| `database is locked` ou `disk I/O error` | SQLite na pasta compartilhada entre Windows e VM | Copie o projeto para dentro da VM (`cp -r /vagrant/web-folder/pws ~/`) e rode de lá |
-| Página abre como `https://` e dá erro | Navegador forçando HTTPS | Digite `http://` no endereço ou use uma aba anônima |
+| Catálogo vazio | Lotes fictícios vencidos | `python manage.py renovar_lotes` |
+| Admin sem CSS no servidor | `collectstatic` não rodou | `docker logs web` e confira o `entrypoint.sh` |
+| `CSRF verification failed` no servidor | Domínio fora de `DJANGO_CSRF_TRUSTED_ORIGINS` | Inclua `https://seu-dominio` no `.env.prod` |
+| `Bad Request (400)` | Domínio fora de `DJANGO_ALLOWED_HOSTS` | Inclua o domínio no `.env.prod` |
+| Certificado HTTPS não sai | DNS ainda não aponta para a VM | Espere a propagação e rode `docker restart ssl` |
+| `entrypoint.sh: not found` ou `\r` no log | Arquivo salvo com quebra de linha do Windows | O `.gitattributes` força LF; rode `git add --renormalize .` |
 
 ---
 
@@ -239,7 +191,8 @@ avaliações.
 
 ### Compatibilidade
 
-Testado com Python 3.8 + Django 3.2.4 (VM da disciplina) e com Python 3.11 + Django 5.2.
+Até a Entrega 3 o projeto rodava na VM da disciplina (Python 3.8 + Django 3.2). A entrega
+final usa Python 3.12 + Django 5.2 e PostgreSQL (Docker); localmente, o SQLite continua funcionando.
 
 ---
 
@@ -252,21 +205,12 @@ usuário informa o e-mail da conta e recebe um link que vale 24 horas para criar
 uma nova senha. As views são as do próprio Django (`PasswordResetView` e
 afins), com templates em `produtores/templates/contas/`.
 
-Para testar na VM, use o `produtor_teste`, cujo e-mail é
+Para testar localmente, use o `produtor_teste`, cujo e-mail é
 `produtor.teste@valefruta.local`. Sem configuração de SMTP, o e-mail **aparece
 no terminal do `runserver`**: copie o link de lá e abra no navegador.
 
-Para enviar e-mails de verdade (no PythonAnywhere, por exemplo), defina as
-variáveis de ambiente antes de iniciar o Django. Com Gmail, use uma
-[senha de app](https://myaccount.google.com/apppasswords), não a senha normal:
-
-```bash
-export EMAIL_HOST=smtp.gmail.com
-export EMAIL_PORT=587
-export EMAIL_HOST_USER=conta@gmail.com
-export EMAIL_HOST_PASSWORD=senha-de-app
-export DEFAULT_FROM_EMAIL="ValeFruta <conta@gmail.com>"
-```
+Para enviar e-mails de verdade, preencha as variáveis `EMAIL_*` no `.env.prod`
+(veja "E-mail de verdade (Gmail)" acima).
 
 ### Paginação
 
@@ -331,7 +275,7 @@ Para trazê-los para a data de hoje:
 python manage.py renovar_lotes
 ```
 
-Rode de novo sempre que o catálogo esvaziar (na VM e no PythonAnywhere).
+Rode de novo sempre que o catálogo esvaziar. No Docker ele já roda a cada vez que o container `web` sobe.
 
 **Cadastro facilitado:** CPF, CNPJ e telefone podem ser digitados só com números (o
 sistema coloca a pontuação e ainda confere os dígitos verificadores do
@@ -360,9 +304,7 @@ O site consome a [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas)
 python manage.py atualizar_cotacoes
 ```
 
-No PythonAnywhere gratuito, o site só acessa sites de uma lista liberada.
-Confira se `economia.awesomeapi.com.br` está nela; se não estiver, o site
-mostra a última cotação salva.
+Se o servidor não conseguir acessar a API, o site mostra a última cotação salva.
 
 ### Testes automatizados
 
@@ -370,8 +312,23 @@ mostra a última cotação salva.
 python manage.py test
 ```
 
-São 33 testes: validação de CPF/CNPJ, filtro de culturas, paginação,
+São 38 testes: validação de CPF/CNPJ, filtro de culturas, paginação,
 humanização, recuperação de senha, catálogo e filtros, carrinho anônimo,
 pedidos (divisão por produtor, baixa e devolução de estoque), status,
-permissões, e-mails, avaliação, cadastros e a API de cotação (com a resposta simulada, sem internet). Passam no Python 3.8 + Django 3.2
-da VM e no Python 3.13 + Django 5.2.
+permissões, e-mails, avaliação, cadastros, a API de cotação (com a resposta
+simulada, sem internet) e concorrência (regras de estoque no banco, cancelamento
+repetido e código de pedido repetido). Passam no SQLite e no PostgreSQL.
+
+### Concorrência resolvida no banco
+
+- **Regras de estoque como CHECK do SQL** (`Lote.Meta.constraints`): o banco
+  recusa estoque negativo ou maior que a colheita, venha a escrita de onde vier.
+- **Baixa de estoque atômica** (`baixar_estoque` em `pedidos/views.py`):
+  `UPDATE ... SET disponivel = disponivel - qtd WHERE disponivel >= qtd`, com `F()`.
+  A conta é feita pelo banco, e a condição impede vender mais do que há.
+- **Trava de linha** (`select_for_update`): o lote ao finalizar o pedido e o
+  pedido ao mudar de status. Dois cliques em "cancelar" ao mesmo tempo não
+  devolvem o estoque duas vezes.
+- **Código sequencial sem erro 500** (`salvar_com_codigo_unico`): se dois
+  pedidos tentarem o mesmo código, o `UNIQUE` do banco recusa o segundo, que
+  tenta o próximo número dentro de um savepoint.

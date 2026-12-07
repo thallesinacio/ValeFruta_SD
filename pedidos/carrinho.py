@@ -79,10 +79,11 @@ class Carrinho:
             self.remover(sumido)
         return sorted(itens, key=lambda i: (i["lote"].propriedade.produtor.nome, i["lote"].codigo))
 
-    def por_produtor(self, itens=None):
-        """Agrupa os itens por produtor: cada produtor vira um pedido separado."""
+    @staticmethod
+    def agrupar_por_produtor(itens):
+        """Agrupa os itens (de itens()) por produtor: cada produtor vira um pedido separado."""
         grupos = OrderedDict()
-        for item in itens if itens is not None else self.itens():
+        for item in itens:
             produtor = item["lote"].propriedade.produtor
             grupo = grupos.setdefault(produtor.pk, {"produtor": produtor, "itens": [], "total": Decimal("0")})
             grupo["itens"].append(item)

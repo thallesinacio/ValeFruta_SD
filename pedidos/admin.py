@@ -1,14 +1,9 @@
 from django.contrib import admin
-from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
+from django.db.models import Count, Sum
 
 from produtores.admin import brl, link_admin
 
-from .models import Avaliacao, Comprador, CotacaoCambio, ItemPedido, Pedido
-
-SUBTOTAL = ExpressionWrapper(
-    F("itens__quantidade_kg") * F("itens__preco_unitario"),
-    output_field=DecimalField(max_digits=14, decimal_places=2),
-)
+from .models import Avaliacao, Comprador, CotacaoCambio, ItemPedido, Pedido, expressao_subtotal
 
 
 # --------------------------------------------------------------------------- #
@@ -75,13 +70,9 @@ class CompradorAdmin(admin.ModelAdmin):
     inlines = [PedidoInline]
 
     def get_queryset(self, request):
-        subtotal = ExpressionWrapper(
-            F("pedidos__itens__quantidade_kg") * F("pedidos__itens__preco_unitario"),
-            output_field=DecimalField(max_digits=14, decimal_places=2),
-        )
         return super().get_queryset(request).annotate(
             _pedidos=Count("pedidos", distinct=True),
-            _total=Sum(subtotal),
+            _total=Sum(expressao_subtotal("pedidos__itens__")),
         )
 
     @admin.display(description="pedidos", ordering="_pedidos")
@@ -121,7 +112,7 @@ class PedidoAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
             _itens=Count("itens", distinct=True),
-            _valor=Sum(SUBTOTAL),
+            _valor=Sum(expressao_subtotal("itens__")),
         )
 
     @admin.display(description="comprador", ordering="comprador__nome")
@@ -166,9 +157,7 @@ class ItemPedidoAdmin(admin.ModelAdmin):
     readonly_fields = ("subtotal_display",)
 
     def get_queryset(self, request):
-        sub = ExpressionWrapper(F("quantidade_kg") * F("preco_unitario"),
-                                output_field=DecimalField(max_digits=14, decimal_places=2))
-        return super().get_queryset(request).annotate(_subtotal=sub)
+        return super().get_queryset(request).annotate(_subtotal=expressao_subtotal())
 
     @admin.display(description="pedido", ordering="pedido__codigo")
     def pedido_link(self, obj):

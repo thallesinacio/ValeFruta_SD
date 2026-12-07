@@ -56,14 +56,22 @@ class Comprador(models.Model):
         validar_documento(self.tipo_pessoa, self.documento)
 
 
+def expressao_subtotal(caminho=""):
+    """Quantidade × preço unitário de ItemPedido, calculado pelo banco.
+
+    ``caminho`` é a relação até o item: "" no próprio ItemPedido, "itens__"
+    a partir do Pedido, "pedidos__itens__" a partir do Comprador."""
+    return ExpressionWrapper(
+        F(f"{caminho}quantidade_kg") * F(f"{caminho}preco_unitario"),
+        output_field=DecimalField(max_digits=14, decimal_places=2),
+    )
+
+
 class PedidoQuerySet(models.QuerySet):
     def com_totais(self):
         """Anota em cada pedido o valor total e a quantidade de itens."""
-        subtotal = ExpressionWrapper(
-            F("itens__quantidade_kg") * F("itens__preco_unitario"),
-            output_field=DecimalField(max_digits=14, decimal_places=2),
-        )
-        return self.annotate(total_anotado=Sum(subtotal), qtd_itens=models.Count("itens"))
+        return self.annotate(total_anotado=Sum(expressao_subtotal("itens__")),
+                             qtd_itens=models.Count("itens"))
 
 
 class Pedido(models.Model):

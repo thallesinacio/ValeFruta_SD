@@ -11,6 +11,8 @@ from urllib.error import URLError
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -19,6 +21,7 @@ from produtores.models import Cultura, Lote, Produtor, Propriedade
 
 from . import cotacoes
 from .models import Avaliacao, Comprador, CotacaoCambio, Pedido
+from .views import baixar_estoque
 
 SENHA = "Fruta!Boa2026"
 
@@ -203,6 +206,40 @@ class FluxoCompraTests(TestCase):
         self.lote_manga.refresh_from_db()
         self.assertEqual(pedido.status, "cancelado")
         self.assertEqual(self.lote_manga.quantidade_disponivel_kg, Decimal("500"))
+
+    # ------------------------------------------------------------------ #
+    # Concorrência: regras garantidas pelo banco
+    # ------------------------------------------------------------------ #
+    def test_cancelar_duas_vezes_nao_devolve_em_dobro(self):
+        pedido = self.fazer_pedido()
+        url = reverse("mudar_status", args=[pedido.codigo])
+        self.client.post(url, {"acao": "cancelar"})
+        self.client.post(url, {"acao": "cancelar"})  # segundo clique
+        self.lote_manga.refresh_from_db()
+        self.assertEqual(self.lote_manga.quantidade_disponivel_kg, Decimal("500"))
+
+    def test_banco_recusa_estoque_invalido(self):
+        lote = Lote.objects.filter(pk=self.lote_manga.pk)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            lote.update(quantidade_disponivel_kg=Decimal("-1"))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            lote.update(quantidade_disponivel_kg=Decimal("1001"))  # colhido = 1000
+
+    def test_baixa_de_estoque_nao_vende_mais_que_o_disponivel(self):
+        with self.assertRaises(ValidationError):
+            baixar_estoque(self.lote_manga, Decimal("501"))
+        self.lote_manga.refresh_from_db()
+        self.assertEqual(self.lote_manga.quantidade_disponivel_kg, Decimal("500"))
+
+    def test_codigo_de_pedido_repetido_tenta_o_proximo(self):
+        primeiro = self.fazer_pedido()
+        # simula a corrida: o gerador devolve um código que outro pedido acabou de usar
+        with mock.patch("pedidos.views.gerar_codigo_pedido",
+                        side_effect=[primeiro.codigo, "PD9912-99999"]):
+            self.adicionar(self.lote_manga, "10")
+            self.finalizar()
+        self.assertEqual(Pedido.objects.count(), 2)
+        self.assertTrue(Pedido.objects.filter(codigo="PD9912-99999").exists())
 
     def test_lista_de_pedidos_filtra_por_status(self):
         pedido = self.fazer_pedido()

@@ -300,8 +300,22 @@ class Lote(models.Model):
         ordering = ["-data_colheita", "codigo"]
         verbose_name = "lote"
         verbose_name_plural = "lotes"
-        # A regra "disponível <= colhido" é validada em clean() para manter o
-        # projeto compatível com o Django 3.2 da VM da disciplina e com o 5.x.
+        # As regras do estoque também ficam no banco (CHECK do SQL): mesmo um
+        # UPDATE feito fora do Django, ou dois pedidos ao mesmo tempo, não
+        # conseguem deixar o estoque negativo nem maior que a colheita.
+        # O clean() continua conferindo antes, para mostrar a mensagem no formulário.
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantidade_disponivel_kg__gte=0),
+                name="lote_disponivel_nao_negativo",
+                violation_error_message="A quantidade disponível não pode ser negativa.",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantidade_disponivel_kg__lte=models.F("quantidade_kg")),
+                name="lote_disponivel_ate_colhido",
+                violation_error_message="A quantidade disponível não pode ser maior que a colhida.",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.codigo} · {self.cultura}"

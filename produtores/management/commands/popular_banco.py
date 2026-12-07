@@ -9,6 +9,7 @@ com --limpar gera exatamente o mesmo conteúdo. As datas são calculadas a parti
 de uma data de referência fixa (DATA_REFERENCIA) pelo mesmo motivo.
 """
 
+import os
 import random
 import unicodedata
 from collections import defaultdict
@@ -30,8 +31,11 @@ SEED = 2026
 DATA_REFERENCIA = date(2026, 9, 30)
 SENHA_USUARIOS_FAKE = "senha123"
 ADMIN_USUARIO = "admin"
-ADMIN_SENHA = "admin123"
+# Em produção a senha vem da variável DJANGO_ADMIN_PASSWORD (veja também o
+# comando definir_admin). "admin123" fica só para o ambiente de desenvolvimento.
+ADMIN_SENHA = os.environ.get("DJANGO_ADMIN_PASSWORD") or "admin123"
 ADMIN_EMAIL = "admin@valefruta.local"
+DOMINIO_EMAIL_FICTICIO = "example.com"
 
 QTD_PRODUTORES = 250
 QTD_PROPRIEDADES = 420
@@ -275,8 +279,13 @@ class Command(BaseCommand):
             username = f"{base[:140]}{n}"
         self.usernames.add(username)
         primeiro = nome.split()[0]
+        # O sorteio do domínio continua aqui só para não mudar a sequência do
+        # Faker (os dados gerados ficam iguais). O e-mail usa example.com, um
+        # domínio reservado: com SMTP real configurado, nenhum aviso de pedido
+        # vai parar na caixa de uma pessoa de verdade.
+        self.fake.free_email_domain()
         return User(
-            username=username, email=f"{username}@{self.fake.free_email_domain()}",
+            username=username, email=f"{username}@{DOMINIO_EMAIL_FICTICIO}",
             first_name=primeiro[:150], last_name=" ".join(nome.split()[1:])[:150],
             password=self.senha_hash, is_active=True, date_joined=data_cadastro,
         )
@@ -653,4 +662,5 @@ class Command(BaseCommand):
         largura = max(len(n) for n, _ in linhas)
         for nome, qtd in linhas:
             self.stdout.write(f"  {nome.ljust(largura)}  {qtd:>6}")
-        self.stdout.write(f"\nAdmin: usuário '{ADMIN_USUARIO}' / senha '{ADMIN_SENHA}'")
+        senha = "definida em DJANGO_ADMIN_PASSWORD" if os.environ.get("DJANGO_ADMIN_PASSWORD") else ADMIN_SENHA
+        self.stdout.write(f"\nAdmin: usuário '{ADMIN_USUARIO}' / senha '{senha}'")

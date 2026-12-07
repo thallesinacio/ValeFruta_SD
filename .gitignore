@@ -10,3 +10,11 @@ Thumbs.db
 .vscode/
 .idea/
 staticfiles/
+
+# deploy: segredos e chaves ficam fora do Git
+.env.prod
+*.pem
+*.pem.pub
+
+# configuração local do Claude Code
+.claude/

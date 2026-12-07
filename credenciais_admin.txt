@@ -5,11 +5,14 @@ ACESSO AO DJANGO ADMIN
 ----------------------
 URL:     http://localhost:8000/admin/
 Usuário: admin
-Senha:   admin123
+Senha:   admin123   (só no ambiente de desenvolvimento, com o db.sqlite3)
+
+No servidor (Docker), a senha do admin vem da variável DJANGO_ADMIN_PASSWORD
+do arquivo .env.prod, que não vai para o Git. A senha acima não vale lá.
 
 O banco (db.sqlite3) já vem com as migrations aplicadas e todas as tabelas populadas.
 
-COMO RODAR NO PRÓPRIO COMPUTADOR (Python 3.8 ou superior)
+COMO RODAR NO PRÓPRIO COMPUTADOR (Python 3.10 ou superior)
 ------------------------------------
 1. Abra um terminal na pasta do projeto (onde está o manage.py).
 2. (Opcional, recomendado) crie e ative um ambiente virtual:
@@ -24,7 +27,9 @@ COMO RODAR NO PRÓPRIO COMPUTADOR (Python 3.8 ou superior)
 
 RODANDO NA MÁQUINA VIRTUAL DA DISCIPLINA (Vagrant: Ubuntu 20.04, Python 3.8, Django 3.2)
 ------------------------------------------------------------------------------------
-O projeto é compatível com o ambiente da VM. Coloque o conteúdo desta pasta em
+ATENÇÃO: valia até a Entrega 3. A entrega final usa Django 5.2 (Python 3.10+),
+que não roda na VM. Use o computador local ou o Docker (veja o README.md).
+Coloque o conteúdo desta pasta em
 sd\web-folder\pws (na VM: /vagrant/web-folder/pws) e, dentro da VM (vagrant ssh):
        (aperte Ctrl+C se o terminal ficar parado esperando o depurador)
        pip install -r requirements.txt

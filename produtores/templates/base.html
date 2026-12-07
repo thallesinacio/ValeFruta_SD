@@ -5,21 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titulo %}ValeFruta{% endblock %}</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f3; color: #222; }
-        header { background: #2e7d32; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
-        header .marca { color: #fff; font-weight: bold; font-size: 1.15em; text-decoration: none; margin: 0; }
-        header a, header button { color: #fff; margin-left: 12px; text-decoration: none; background: none; border: none; font: inherit; cursor: pointer; }
-        header a:hover, header button:hover { text-decoration: underline; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f4f6f3; color: #222; line-height: 1.5; }
+        header { background: #2e7d32; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+        header .marca { color: #fff; font-weight: 800; font-size: 1.3em; letter-spacing: -.01em; text-decoration: none; margin: 0; }
+        header .marca span { color: #ffd54f; }
+        header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+        header a, header button { color: #fff; margin-left: 12px; text-decoration: none; background: none; border: none; font: inherit; cursor: pointer; padding: 4px 2px; border-bottom: 2px solid transparent; }
+        header nav a:hover, header button:hover { border-bottom-color: #ffd54f; }
         header .usuario { opacity: .85; margin-left: 12px; }
-        main { max-width: 1000px; margin: 20px auto; background: #fff; padding: 20px; border-radius: 6px; }
+        main { max-width: 1000px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        @media (max-width: 1040px) { main { margin: 16px; padding: 16px; } }
+        h1, h2 { color: #1b5e20; line-height: 1.2; }
         a { color: #2e7d32; }
+        a:hover { color: #1b5e20; }
+        :focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
         .msg { padding: 10px; margin-bottom: 15px; border-radius: 4px; }
         .msg.success { background: #e3f4e4; border: 1px solid #81c784; }
         .msg.error { background: #fdecea; border: 1px solid #e57373; }
         .msg.info, .msg.warning { background: #fff8e1; border: 1px solid #ffd54f; }
         form p { margin: 10px 0; }
         label { display: block; font-weight: bold; margin-bottom: 3px; }
-        input, select, textarea { padding: 6px; width: 100%; max-width: 400px; box-sizing: border-box; }
+        input, select, textarea { padding: 7px 8px; width: 100%; max-width: 400px; box-sizing: border-box; border: 1px solid #b9c4bb; border-radius: 4px; font: inherit; }
+        input:focus, select:focus, textarea:focus { border-color: #2e7d32; outline: 2px solid #c8e6c9; }
         input[type=checkbox], input[type=radio] { width: auto; }
         /* listas de checkbox/radio (Django 3.2 usa <ul>, o 5.x usa <div>) */
         #id_culturas, #id_certificacoes { list-style: none; padding: 0; margin: 4px 0; columns: 2; max-width: 600px; }
@@ -28,7 +35,10 @@
         #id_nota label, #id_qualidade_fruta label, #id_pontualidade label { color: #f9a825; font-size: 1.1em; }
         .errorlist { color: #c62828; margin: 3px 0; padding-left: 18px; }
         .helptext { color: #666; font-size: 0.85em; }
-        .botao { background: #2e7d32; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; font: inherit; }
+        .botao { background: #2e7d32; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; font: inherit; transition: background .15s; }
+        .botao:hover { background: #1b5e20; color: #fff; }
+        .botao.secundario:hover { background: #e8f5e9; color: #1b5e20; }
+        .botao.perigo:hover { background: #a31515; }
         .botao.secundario { background: #fff; color: #2e7d32; border: 1px solid #2e7d32; }
         .botao.perigo { background: #c62828; }
         .botao:disabled { opacity: .5; cursor: not-allowed; }
@@ -46,7 +56,9 @@
         .abas a { padding: 4px 10px; border: 1px solid #ccc; border-radius: 14px; text-decoration: none; color: #333; font-size: .9em; }
         .abas a.ativa { background: #2e7d32; border-color: #2e7d32; color: #fff; }
         .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-        .cartao { border: 1px solid #ddd; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+        th { background: #f7f9f6; }
+        .cartao { border: 1px solid #ddd; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px; transition: box-shadow .15s, border-color .15s; }
+        .cartao:hover { border-color: #a5d6a7; box-shadow: 0 3px 10px rgba(46,125,50,.12); }
         .cartao h3 { margin: 0 0 4px; font-size: 1.05em; }
         .cartao .preco { font-size: 1.3em; font-weight: bold; color: #2e7d32; }
         .cartao .rodape { margin-top: auto; padding-top: 8px; }
@@ -62,7 +74,7 @@
 </head>
 <body>
 <header>
-    <a class="marca" href="{% url 'catalogo' %}">🍋 ValeFruta</a>
+    <a class="marca" href="{% url 'catalogo' %}">Vale<span>Fruta</span></a>
     <nav>
         <a href="{% url 'catalogo' %}">Catálogo</a>
         {% if perfil == "produtor" %}
@@ -92,5 +104,16 @@
     {% endfor %}
     {% block conteudo %}{% endblock %}
 </main>
+<script>
+    // Rolar a roda do mouse sobre um campo numérico selecionado muda o valor
+    // sem o usuário perceber (ex.: 500 kg viram 498 kg). O campo perde o foco
+    // e a página rola normalmente.
+    document.addEventListener("wheel", function (evento) {
+        var campo = document.activeElement;
+        if (campo && campo.type === "number" && campo === evento.target) {
+            campo.blur();
+        }
+    }, { passive: true });
+</script>
 </body>
 </html>

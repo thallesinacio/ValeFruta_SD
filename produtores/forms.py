@@ -128,6 +128,27 @@ class PropriedadeForm(forms.ModelForm):
         return nome
 
 
+class PrecoField(forms.DecimalField):
+    """Preço em reais que aceita vírgula ou ponto: "30", "29,90", "29.90", "1.234,56".
+
+    É um campo de texto (com teclado numérico no celular) e não um
+    <input type="number">: no campo numérico, rolar a roda do mouse sobre ele
+    muda o valor sem o usuário perceber (R$ 30,00 virava R$ 29,98), e ele
+    também não aceita a vírgula, que é o padrão brasileiro."""
+
+    widget = forms.TextInput
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.widget.attrs.update({"inputmode": "decimal", "placeholder": "ex.: 3,50", "autocomplete": "off"})
+
+    def to_python(self, value):
+        if isinstance(value, str) and "," in value:
+            # com vírgula, o ponto só pode ser separador de milhar: "1.234,56" -> "1234.56"
+            value = value.replace(".", "").replace(",", ".")
+        return super().to_python(value)
+
+
 class LoteForm(forms.ModelForm):
     class Meta:
         model = Lote
@@ -136,6 +157,7 @@ class LoteForm(forms.ModelForm):
             "quantidade_kg", "quantidade_disponivel_kg", "preco_kg",
             "data_colheita", "validade_dias", "observacoes",
         ]
+        field_classes = {"preco_kg": PrecoField}
         widgets = {
             "data_colheita": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "observacoes": forms.Textarea(attrs={"rows": 3}),
